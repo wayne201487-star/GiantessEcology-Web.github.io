@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GIANTESS ECOLOGY — Alpha 0.0.3</title>
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <style>
+    /* Critical inline boot-splash CSS: renders immediately at frame 0 (zero white flash, zero half-loaded UI!) */
+    html, body { background: #03050a; }
+    #boot-splash {
+      position: fixed; inset: 0; z-index: 99999;
+      background: radial-gradient(circle at 50% 44%, #0c1222 0%, #04060c 62%, #020306 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+      opacity: 1; transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: auto; user-select: none;
+    }
+    #boot-splash.fade-out { opacity: 0; pointer-events: none; }
+    #boot-splash .bs-logo {
+      width: 112px; height: 112px; object-fit: contain;
+      filter: drop-shadow(0 0 26px rgba(98, 224, 255, 0.36)) drop-shadow(0 0 8px rgba(255, 186, 90, 0.25));
+      animation: bsPulse 2.4s ease-in-out infinite;
+    }
+    @keyframes bsPulse {
+      0%, 100% { transform: scale(1); opacity: 0.92; }
+      50% { transform: scale(1.035); opacity: 1; }
+    }
+    #boot-splash .bs-title {
+      font-family: "Segoe UI", "Microsoft JhengHei", sans-serif;
+      font-size: 20px; font-weight: 700; letter-spacing: 0.28em;
+      color: #e8f2fc; padding-left: 0.28em;
+    }
+    #boot-splash .bs-bar-wrap {
+      width: 240px; height: 3px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.10); overflow: hidden;
+    }
+    #boot-splash .bs-bar-fill {
+      width: 14%; height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, #56d4ff, #ffba5a);
+      box-shadow: 0 0 12px rgba(98, 224, 255, 0.65);
+      transition: width 0.28s ease-out;
+    }
+    #boot-splash .bs-status {
+      font-family: "Cascadia Code", "Consolas", "Microsoft JhengHei", monospace;
+      font-size: 11px; letter-spacing: 0.12em; color: rgba(164, 196, 224, 0.72);
+    }
+  </style>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="hub.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Instant Black Boot Splash Screen (prevents startup stutter & unloaded asset pop-in!) -->
+  <div id="boot-splash" aria-label="Loading GIANTESS ECOLOGY">
+    <img class="bs-logo" src="assets/logo.png" alt="GIANTESS ECOLOGY" />
+    <div class="bs-title">GIANTESS ECOLOGY</div>
+    <div class="bs-bar-wrap"><div class="bs-bar-fill" id="boot-bar-fill"></div></div>
+    <div class="bs-status" id="boot-status">INITIALIZING STARPORT...</div>
+  </div>
+
+  <canvas id="viewport"></canvas>
+
+  <!-- Subtle Edge Hazard Vignette -->
+  <div id="hazard-vignette" class="hazard-vignette" aria-hidden="true"></div>
+
+  <!-- Projected 3D Contact Markers (Close Range or Active Sonar Scan Only!) -->
+  <div id="world-markers" class="world-markers" aria-hidden="true"></div>
+
+  <!-- Floating Combat Damage Readouts -->
+  <div id="dmg-popups" class="dmg-popups" aria-hidden="true"></div>
+
+  <!-- ================= MINIMAL BESPOKE IN-GAME HUD (ZERO AI DASHBOARD BOXES!) ================= -->
+  <div id="hud-root" class="hud-root">
+    <!-- Top-Left: Open Hairline Ship Telemetry (No Heavy Box!) -->
+    <section class="tl-open">
+      <div class="tl-head">
+        <h1 class="sector-title">荒蕪之谷 · 趾間裂谷</h1>
+        <span id="hud-run-seed" class="meta-mono">#0000</span>
+        <span id="fps-readout" class="meta-mono debug-only hidden">-- FPS</span>
+      </div>
+
+      <div id="ship-vitals-panel" class="vitals-open">
+        <div class="gauge-line">
+          <span class="g-label" data-i18n="hud.shield">護盾</span>
+          <div class="g-track"><div id="hud-shield-fill" class="g-fill shield" style="width:100%"></div></div>
+          <strong id="hud-shield-val" class="g-num">45/45</strong>
+        </div>
+        <div class="gauge-line">
+          <span class="g-label" data-i18n="hud.hull">裝甲</span>
+          <div class="g-track"><div id="hud-hull-fill" class="g-fill hull" style="width:100%"></div></div>
+          <strong id="hud-hull-val" class="g-num">100/100</strong>
+        </div>
+        <div class="gauge-line slim">
+          <span class="g-label" data-i18n="hud.boost">推進</span>
+          <div class="g-track"><div id="hud-boost-fill" class="g-fill boost" style="width:100%"></div></div>
+          <strong id="hud-boost-val" class="g-num">100%</strong>
+        </div>
+
+        <!-- Minimal Inline Action Keycaps (Scan, Salvo, Dash) -->
+        <div class="skill-strip">
+          <div id="skill-scan" class="sk-item ready">
+            <kbd>X</kbd><span data-i18n="hud.skillScan">掃描</span><strong id="skill-scan-cd" data-i18n="hud.ready">就緒</strong>
+          </div>
+          <div id="skill-salvo" class="sk-item ready">
+            <kbd>R</kbd><span data-i18n="hud.skillSalvo">齊射</span><strong id="skill-salvo-cd">×4</strong>
+          </div>
+          <div id="skill-dash" class="sk-item ready">
+            <kbd>F</kbd><span data-i18n="hud.skillDash">閃避</span><strong id="skill-dash-cd" data-i18n="hud.ready">就緒</strong>
+          </div>
+        </div>
+
+        <!-- Clean Borderless Cargo Line -->
+        <div class="cargo-open">
+          <div class="cargo-summary">
+            <span><span data-i18n="hud.cargo">貨艙</span> <strong id="hud-cargo-count">0 / 14</strong></span>
+            <span class="sep">/</span>
+            <span><span data-i18n="hud.safeBox">保險箱</span> <strong id="hud-safebox-cap">2</strong></span>
+          </div>
+          <div id="hud-loot-strip" class="loot-strip">
+            <span class="loot-chip empty" data-i18n="hud.cargoEmpty">空艙</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scenic Explorer Telemetry -->
+      <div id="scenic-telemetry" class="scenic-telemetry hidden">
+        <span id="mode-readout" data-i18n="hud.scenicMode">自由觀景</span>
+        <span class="coords-line" id="coords-readout">X 0.0 km · Z 0.0 km · ALT 1.9 km</span>
+      </div>
+    </section>
+
+    <!-- Top-Center: Open Hairline Compass, Timer & Awareness -->
+    <section class="tc-open">
+      <div class="tc-main-row">
+        <span class="tc-compass">
+          <strong id="compass-deg">000°</strong>
+          <em id="compass-cardinal">N</em>
+        </span>
+        <span class="tc-divider">|</span>
+        <span id="timer-pill" class="tc-timer">
+          <strong id="hud-timer-val">01:35</strong>
+        </span>
+      </div>
+      <div id="awareness-bar-wrap" class="tc-aware">
+        <div class="tc-aware-meta">
+          <span id="mood-badge" data-i18n="hud.moodDoubt">質疑</span>
+          <strong id="hud-awareness-val">0%</strong>
+        </div>
+        <div class="g-track"><div id="hud-awareness-fill" class="g-fill awareness" style="width:0%"></div></div>
+      </div>
+    </section>
+
+    <!-- Center Delicate Hairline Reticle -->
+    <div id="reticle-zone" class="reticle-zone" aria-hidden="true">
+      <div id="reticle-ring" class="reticle-ring">
+        <span class="ch-dot"></span>
+      </div>
+      <div id="lock-target-pill" class="lock-target-pill hidden">
+        <strong id="lock-target-name">目標</strong>
+        <span id="lock-target-dist">42 km</span>
+        <div class="lock-hp-track"><div id="lock-hp-fill" class="lock-hp-fill"></div></div>
+      </div>
+      <div id="mining-progress-pill" class="mining-progress-pill hidden">
+        <span id="mining-label">開採中…</span>
+        <div class="g-track"><div id="mining-fill" class="g-fill mining" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- Landmark Discovery Editorial Title -->
+    <div id="landmark-banner" class="landmark-banner hidden">
+      <span class="lb-kicker" id="landmark-kicker">殘骸區域</span>
+      <strong id="landmark-title">破碎衛星殘骸</strong>
+      <em id="landmark-sub">卡在皮紋間的碎裂衛星地殼裂縫</em>
+    </div>
+
+    <!-- Extraction Warp Hold Strip -->
+    <div id="extract-banner" class="extract-banner hidden">
+      <span class="eb-kicker" data-i18n="hud.extractKicker">安定區撤離點</span>
+      <strong id="extract-countdown">保持在範圍內 6.0 秒</strong>
+      <div class="g-track"><div id="extract-fill" class="g-fill extract" style="width:0%"></div></div>
+    </div>
+
+    <!-- Large High-Impact Below-Ship Orange-Red Warning Sign (Gravity Well Overload / Unstable Boundary) -->
+    <div id="flight-alert-banner" class="flight-alert-banner hidden" role="alert" aria-live="assertive">
+      <div class="fa-hazard-bar" aria-hidden="true"></div>
+      <div class="fa-body">
+        <div class="fa-title-row">
+          <span class="fa-tri" aria-hidden="true">▲</span>
+          <strong id="flight-alert-title" class="fa-title">引力井過載</strong>
+          <span class="fa-tri" aria-hidden="true">▲</span>
+        </div>
+        <div id="flight-alert-sub" class="fa-sub">表皮重力場牽引中 · 垂直推力衰減（須透過撤離光束脫離表面）</div>
+        <div class="fa-meter-row">
+          <span id="flight-alert-meter-label" class="fa-meter-label">引力牽引</span>
+          <div class="fa-meter-track"><div id="flight-alert-fill" class="fa-meter-fill" style="width:0%"></div></div>
+          <span id="flight-alert-pct" class="fa-meter-pct">0%</span>
+        </div>
+      </div>
+      <div class="fa-hazard-bar" aria-hidden="true"></div>
+    </div>
+
+    <!-- Top-Right: Clean Text Menu + Editorial Alicia Portrait Monologue Strip -->
+    <aside class="tr-open">
+      <nav class="tr-menu">
+        <button type="button" id="btn-open-hangar" class="tr-link accent" data-i18n="hud.btnHub">星港</button>
+        <button type="button" id="btn-cam-view" class="tr-link" data-i18n="hud.camChase">追尾</button>
+        <button type="button" id="btn-toggle-drawer" class="tr-link debug-only hidden" data-i18n="hud.btnTune">調校</button>
+        <button type="button" id="btn-mute-sfx" class="tr-link" data-i18n="hud.audioOn">音訊</button>
+      </nav>
+
+      <!-- Editorial Unboxed Anime Bust-Up Portrait + Ambient Monologue (Defaults to Doubt Face!) -->
+      <section id="alicia-comms-card" class="alicia-strip">
+        <div class="alicia-quote-col">
+          <div class="alicia-name-row">
+            <span class="alicia-name" data-i18n="hud.aliciaName">愛麗西亞</span>
+            <span id="alicia-comms-mood" class="comms-mood doubt">微感質疑</span>
+          </div>
+          <p id="alicia-comms-text" class="alicia-quote">……嗯？右腳趾癢癢的……？</p>
+        </div>
+        <button type="button" id="btn-alicia-poke" class="alicia-portrait-btn" data-i18n-title="hud.aliciaPokeTitle" title="聆聽愛麗西亞低語">
+          <img id="alicia-comms-portrait" src="assets/characters/alicia_talk_sigh.png" alt="Alicia" class="alicia-portrait-cutout" />
+        </button>
+      </section>
+
+      <!-- Collapsible Scene Tuning Panel (Hidden by Default) -->
+      <div id="control-drawer" class="tune-drawer collapsed hidden">
+        <div class="drawer-head">
+          <span>場景調校</span>
+          <button type="button" id="btn-close-drawer" class="tr-link">關閉</button>
+        </div>
+
+        <div class="drawer-body">
+          <div class="ctrl-group">
+            <label>觀景視角</label>
+            <div class="btn-grid">
+              <button type="button" class="hud-btn" data-preset="overlook">北望巨娘</button>
+              <button type="button" class="hud-btn" data-preset="gaze">仰望峽谷</button>
+              <button type="button" class="hud-btn" data-preset="eastToe">東側巨趾</button>
+              <button type="button" class="hud-btn" data-preset="westToe">西側巨趾</button>
+              <button type="button" class="hud-btn" data-preset="canyon">深入皮紋</button>
+              <button type="button" class="hud-btn" data-preset="aerial">高空俯瞰</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <label>東西巨趾方案（效能對比／一鍵回溯）</label>
+            <div class="btn-row">
+              <button type="button" id="btn-toe-skycard" class="hud-btn active">貼圖天幕</button>
+              <button type="button" id="btn-toe-sphere" class="hud-btn">10× 球體原版</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <label>天空巨娘神態 (1 / 2)</label>
+            <div class="btn-row">
+              <button type="button" id="btn-mood-calm" class="hud-btn">從容</button>
+              <button type="button" id="btn-mood-doubt" class="hud-btn active">質疑</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="slider-label">
+              <label for="slider-doubt">質疑表情混合</label>
+              <span id="val-doubt">1.00</span>
+            </div>
+            <input id="slider-doubt" type="range" min="0.00" max="1.00" step="0.02" value="1.00" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="slider-label">
+              <label for="slider-ridge">皮紋山脊高度</label>
+              <span id="val-ridge">1.00x</span>
+            </div>
+            <input id="slider-ridge" type="range" min="0.35" max="2.10" step="0.05" value="1.00" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="slider-label">
+              <label for="slider-fog">大氣霧濃度</label>
+              <span id="val-fog">0.0009</span>
+            </div>
+            <input id="slider-fog" type="range" min="0.0004" max="0.0060" step="0.0001" value="0.0009" />
+          </div>
+
+          <div class="ctrl-group">
+            <div class="slider-label">
+              <label for="slider-giantess">背景巨娘尺度</label>
+              <span id="val-giantess">1.00x</span>
+            </div>
+            <input id="slider-giantess" type="range" min="0.65" max="1.65" step="0.05" value="1.00" />
+          </div>
+
+          <div class="ctrl-group btn-stack">
+            <button type="button" id="btn-flashlight" class="hud-btn active">探照燈：開啟 (T)</button>
+            <button type="button" id="btn-back-sortie" class="hud-btn accent-btn">返回戰艦控制</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Whisper-Minimal Bottom Key Legend (No Opaque Box!) -->
+    <footer id="bottom-hint" class="bottom-whisper">
+      <span><kbd>WASD</kbd> 飛行 · <kbd>Space</kbd>/<kbd>C</kbd> 升降 · <kbd>左鍵</kbd> 轉向 · <kbd>右鍵</kbd> 加速</span>
+      <span><kbd>Shift</kbd> 開砲 · <kbd>E</kbd> 採礦 · <kbd>X</kbd>/<kbd>Tab</kbd> 掃描 · <kbd>R</kbd> 齊射 · <kbd>F</kbd> 閃避</span>
+    </footer>
+  </div>
+
+  <!-- ================= GUI 1: CINEMATIC TITLE SCREEN ================= -->
+  <div id="title-screen" class="title-screen">
+    <div class="title-bg-layer" aria-hidden="true"></div>
+    <div class="title-bg-vignette" aria-hidden="true"></div>
+    <div class="title-grid-overlay" aria-hidden="true"></div>
+
+    <header class="title-topbar">
+      <div class="title-top-badge">
+        <span class="title-pulse-dot"></span>
+        <span>ORBITAL OBSERVATION TERMINAL // PC DESKTOP EDITION</span>
+      </div>
+      <span>SAFE-ZONE RELAY · ONLINE</span>
+    </header>
+
+    <main class="title-content">
+      <div class="title-brand-block">
+        <span class="title-kicker" data-i18n="title.kicker">巨物生態觀測計畫 · DEEP-SPACE EXTRACTION</span>
+        <h1 class="title-wordmark">
+          <span class="tw-main">GIANTESS</span>
+          <span class="title-divider"><i></i><b></b><i></i></span>
+          <span class="tw-sub">ECOLOGY</span>
+        </h1>
+      </div>
+
+      <p class="title-epigraph" data-i18n="title.epigraph">「我們都是陰溝裡的蟲子，但總還是得有人仰望星空。」</p>
+
+      <nav class="title-actions" aria-label="Main Menu">
+        <button type="button" id="btn-title-continue" class="title-btn primary">
+          <span data-i18n="title.continue">繼續觀測紀錄</span>
+          <span id="title-save-meta" class="tb-meta">LOAD SAVE</span>
+        </button>
+        <button type="button" id="btn-title-new" class="title-btn">
+          <span data-i18n="title.new">開始新觀測</span>
+          <span class="tb-meta">NEW GAME</span>
+        </button>
+        <button type="button" id="btn-title-settings" class="title-btn">
+          <span data-i18n="title.settings">系統設定</span>
+          <span class="tb-meta">AUDIO / LANG</span>
+        </button>
+      </nav>
+    </main>
+
+    <footer class="title-footer">
+      <span>GIANTESS ECOLOGY · ALPHA 0.0.3 · PC DESKTOP</span>
+      <div class="title-footer-controls">
+        <button type="button" id="btn-title-lang" class="title-audio-btn lang-pill">繁體中文 / EN</button>
+        <button type="button" id="btn-title-mute" class="title-audio-btn">音訊：開啟</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ================= GUI 2: STARPORT COMMAND HUB (STAR-CHART & PAGE ROUTER) ================= -->
+  <div id="hub-screen" class="hub-screen hidden">
+    <header class="hub-topbar">
+      <div class="hub-brand">
+        <img src="assets/logo.png" alt="GIANTESS ECOLOGY" class="hub-brand-logo" />
+        <div class="hub-brand-text">
+          <strong>GIANTESS ECOLOGY</strong>
+          <span data-i18n="hub.subtitle">星港指揮中樞 · COMMAND HUB</span>
+        </div>
+      </div>
+
+      <div id="hub-res-strip" class="hub-res-strip"></div>
+
+      <button type="button" id="hub-review-pill" class="hub-review-pill">
+        <span class="hrp-icon">▲</span>
+        <span class="hrp-text">
+          <span id="hub-review-title" class="hrp-title">🔒 星際通訊：未開放</span>
+        </span>
+      </button>
+    </header>
+
+    <div class="hub-main">
+      <!-- LEFT COLUMN: NPC Portrait + Independent Page Navigation -->
+      <aside class="hub-left">
+        <section class="sci-card officer-card">
+          <div class="officer-portrait-wrap">
+            <img id="hub-officer-img" src="assets/characters/npc_commander.jpg" alt="Officer" />
+            <div class="officer-meta-badge">
+              <strong id="hub-officer-name">指揮官</strong>
+              <span id="hub-officer-role">星港中樞</span>
+            </div>
+          </div>
+        </section>
+
+        <nav class="hub-nav-stack" aria-label="Starport Navigation">
+          <button type="button" class="hub-nav-btn active" data-hub-tab="starchart">
+            <span class="hn-left"><span class="hn-num">01</span><span class="hn-title" data-i18n="nav.starchart">目標星圖</span></span>
+            <span class="hn-badge" id="nav-badge-starchart">SECTOR 01</span>
+          </button>
+          <button type="button" class="hub-nav-btn" data-open-page="colony">
+            <span class="hn-left"><span class="hn-num">02</span><span class="hn-title" data-i18n="nav.colony">安定區經營</span></span>
+            <span class="hn-badge" id="nav-badge-colony">STAGE 01</span>
+          </button>
+          <button type="button" class="hub-nav-btn" data-open-page="codex">
+            <span class="hn-left"><span class="hn-num">03</span><span class="hn-title" data-i18n="nav.codex">生態百科</span></span>
+            <span class="hn-badge" id="nav-badge-codex" data-i18n="nav.codexBadge">檔案庫</span>
+          </button>
+          <button type="button" class="hub-nav-btn" data-hub-tab="comms">
+            <span class="hn-left"><span class="hn-num">04</span><span class="hn-title" data-i18n="nav.comms">星際通訊</span></span>
+            <span class="hn-badge" id="nav-badge-comms">🔒 未開放</span>
+          </button>
+        </nav>
+
+        <div class="hub-left-footer">
+          <button type="button" id="btn-hub-scenic" class="hub-mini-btn" data-i18n="nav.scenic">自由觀景</button>
+          <button type="button" id="btn-hub-settings" class="hub-mini-btn" data-i18n="nav.settings">系統設定</button>
+          <button type="button" id="btn-hub-title" class="hub-mini-btn" data-i18n="nav.backTitle">返回標題</button>
+        </div>
+      </aside>
+
+      <!-- CENTER STAGE: Holographic Star-Chart (or Locked Comms Preview) -->
+      <main class="sci-card hub-center">
+        <section id="view-starchart" class="hub-view active">
+          <div class="starchart-stage">
+            <img src="assets/ui/starchart_bg.png" alt="" class="starchart-bg-img" aria-hidden="true" />
+            <div class="starchart-holo-grid" aria-hidden="true"></div>
+            <div class="starchart-hud-top">
+              <span class="starchart-hud-pill">ENTITY // ALICIA-00 · STAR CHART</span>
+              <span class="starchart-hud-pill" id="starchart-record-pill">撤離 0 次 · 擊毀 0 架</span>
+            </div>
+            <div class="starchart-canvas-wrap">
+              <div class="starchart-alicia-frame">
+                <img src="assets/ui/starchart_alicia.png" alt="Alicia Anatomical Star Chart" class="starchart-alicia-img" />
+                <div id="starchart-pins"></div>
+              </div>
+            </div>
+          </div>
+          <div id="starchart-bottom-bar" class="starchart-bottom-bar"></div>
+        </section>
+
+        <section id="view-comms" class="hub-view">
+          <div class="view-header">
+            <h3 data-i18n="comms.title">星際通訊</h3>
+            <span class="vh-sub">LOCKED</span>
+          </div>
+          <div id="comms-body" class="view-scroll"></div>
+        </section>
+      </main>
+
+      <!-- RIGHT COLUMN: Sector Target Lock -> Proceed to Independent Sortie Prep Page -->
+      <aside class="sci-card hub-right">
+        <div class="deploy-scroll">
+          <div class="sector-quick-pills" id="deploy-sector-pills"></div>
+
+          <div class="deploy-map-preview hub-preview-tall">
+            <img id="deploy-map-img" src="assets/ui/map_toe_crevice.jpg" alt="Target Sector Preview" />
+            <div id="deploy-map-locked" class="deploy-map-locked hidden">
+              <strong data-i18n="hub.lockedTitle">🔒 航道尚未開放</strong>
+              <span id="deploy-map-locked-sub" data-i18n="hub.lockedSub">後續版本解鎖</span>
+            </div>
+            <div id="deploy-map-tag" class="deploy-map-tag">SECTOR 01 · 荒蕪之谷</div>
+          </div>
+
+          <div id="hub-sector-intel" class="hub-sector-intel"></div>
+          <div id="deploy-stats-compact" class="deploy-stats-compact"></div>
+          <div id="deploy-warn-pill" class="deploy-warn-pill hidden"></div>
+        </div>
+
+        <button type="button" id="btn-go-prep" class="btn-confirm-deploy">
+          <span id="btn-go-prep-text">鎖定地圖 · 進入出擊整備</span>
+          <small data-i18n="hub.ctaSubPrep">PROCEED TO LOADOUT</small>
+        </button>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ================= GUI 3: INDEPENDENT SORTIE PREPARATION & LOADOUT PAGE ================= -->
+  <div id="prep-screen" class="subpage-screen hidden">
+    <header class="hub-topbar">
+      <div class="page-nav-left">
+        <button type="button" id="btn-prep-back-hub" class="sci-btn" data-i18n="nav.backHub">← 返回星圖</button>
+        <button type="button" id="btn-prep-title" class="sci-btn" data-i18n="nav.backMainTitle">返回主標題</button>
+        <div class="page-title-tag">
+          <strong data-i18n="prep.title">出擊整備</strong>
+          <span data-i18n="prep.sub">SORTIE LOADOUT</span>
+        </div>
+      </div>
+
+      <div id="prep-res-strip" class="hub-res-strip"></div>
+
+      <div class="prep-target-badge" id="prep-target-badge">SECTOR 01 · 荒蕪之谷</div>
+    </header>
+
+    <div class="prep-main">
+      <!-- LEFT: Starship Drydock Showcase + Module / Tech / Inhibitor Synthesis -->
+      <section class="sci-card prep-workbench">
+        <div class="prep-drydock-banner">
+          <img src="assets/ui/starship_hangar.jpg" alt="Starship Drydock" class="prep-hangar-bg" />
+          <div class="prep-drydock-overlay">
+            <div class="prep-tech-chip">
+              <img src="assets/characters/npc_scientist.jpg" alt="Chief Engineer" />
+              <div>
+                <strong data-i18n="prep.drydockTitle">戰艦整備艙</strong>
+                <span>DRY-DOCK READY</span>
+              </div>
+            </div>
+            <div id="prep-ship-vitals" class="prep-ship-vitals"></div>
+          </div>
+        </div>
+
+        <div class="view-header">
+          <h3 data-i18n="prep.workbenchTitle">裝備配置與藍圖</h3>
+          <div class="subtab-bar">
+            <button type="button" class="subtab-btn active" data-refit-sub="modules" data-i18n="prep.tabModules">戰艦模組</button>
+            <button type="button" class="subtab-btn" data-refit-sub="techs" data-i18n="prep.tabTechs">生態科技</button>
+            <button type="button" class="subtab-btn" data-refit-sub="inhibitors" data-i18n="prep.tabInhibitors">抑制劑合成</button>
+          </div>
+        </div>
+        <div id="refit-body" class="view-scroll"></div>
+      </section>
+
+      <!-- RIGHT: Locked Target Preview, 0-5 Inhibitor Wager Rack & Final Launch -->
+      <aside class="sci-card prep-launch-col">
+        <div class="deploy-scroll">
+          <div class="deploy-map-preview">
+            <img id="prep-map-img" src="assets/ui/map_toe_crevice.jpg" alt="Locked Sector" />
+            <div id="prep-map-tag" class="deploy-map-tag">SECTOR 01 · 荒蕪之谷</div>
+          </div>
+
+          <div class="wager-box">
+            <div class="wager-head">
+              <strong data-i18n="prep.wagerTitle">攜帶抑制劑籌碼</strong>
+              <span id="wager-stock-label">庫存 3 支</span>
+            </div>
+            <div id="vial-rack" class="vial-rack" role="group" aria-label="Inhibitor Wager"></div>
+            <div class="wager-controls">
+              <span id="wager-time-readout" class="wager-time-readout">滯留 <strong>90 秒</strong></span>
+              <button type="button" id="btn-quick-synth" class="sci-btn" data-i18n="prep.btnQuickSynth">合成抑制劑</button>
+            </div>
+            <div class="wager-risk-note" data-i18n="prep.wagerRisk">成功保留 · 失敗扣除</div>
+          </div>
+
+          <div id="prep-readiness-list" class="prep-readiness-list"></div>
+          <div id="prep-warn-pill" class="deploy-warn-pill hidden"></div>
+        </div>
+
+        <div class="prep-cta-stack">
+          <button type="button" id="btn-confirm-deploy" class="btn-confirm-deploy">
+            <span id="btn-confirm-deploy-text">確認裝備 · 進入地圖</span>
+            <small data-i18n="prep.ctaLaunchSub">LAUNCH SORTIE</small>
+          </button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ================= GUI 4: INDEPENDENT SAFE-ZONE COLONY CITY PAGE ================= -->
+  <div id="colony-screen" class="subpage-screen hidden">
+    <header class="hub-topbar">
+      <div class="page-nav-left">
+        <button type="button" id="btn-colony-back-hub" class="sci-btn" data-i18n="nav.backHub">← 返回星圖</button>
+        <button type="button" id="btn-colony-title" class="sci-btn" data-i18n="nav.backMainTitle">返回主標題</button>
+        <div class="page-title-tag">
+          <strong data-i18n="colony.title">安定區經營</strong>
+          <span data-i18n="colony.sub">SAFE-ZONE COLONY</span>
+        </div>
+      </div>
+
+      <div id="colony-res-strip" class="hub-res-strip"></div>
+
+      <div class="colony-stage-pill" id="colony-stage-pill">STAGE 01 · 表皮前哨營地</div>
+    </header>
+
+    <div class="colony-main">
+      <!-- TOP HERO: Live Evolving Skin-Surface Cityscape Panorama -->
+      <section class="sci-card colony-panorama-card">
+        <canvas id="colony-city-canvas" class="colony-city-canvas"></canvas>
+        <div class="colony-pano-hud-top">
+          <div class="colony-pano-title">
+            <span id="colony-pano-code" class="cp-code">STAGE 01</span>
+            <strong id="colony-pano-name">表皮前哨營地</strong>
+            <span id="colony-pano-dev" class="cp-dev">DEV 28</span>
+          </div>
+          <div class="colony-stage-preview-bar" role="group" aria-label="Colony Stage Preview">
+            <button type="button" class="csp-btn active" data-colony-preview="0" data-i18n="colony.actualStage">實際規模</button>
+            <button type="button" class="csp-btn" data-colony-preview="1">S1</button>
+            <button type="button" class="csp-btn" data-colony-preview="2">S2</button>
+            <button type="button" class="csp-btn" data-colony-preview="3">S3</button>
+            <button type="button" class="csp-btn" data-colony-preview="4">S4</button>
+          </div>
+        </div>
+        <div id="colony-pano-chips" class="colony-pano-chips"></div>
+      </section>
+
+      <!-- BOTTOM DECK: Colony Metrics, T2 Market & Permanent Facilities -->
+      <section class="sci-card colony-manage-card">
+        <div id="colony-body" class="view-scroll"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ================= GUI 5: INDEPENDENT ENCYCLOPEDIA (MATERIALS + ALICIA + FORBIDDEN ZONE) ================= -->
+  <div id="codex-screen" class="subpage-screen hidden">
+    <header class="hub-topbar">
+      <div class="page-nav-left">
+        <button type="button" id="btn-codex-back-hub" class="sci-btn" data-i18n="nav.backHub">← 返回星圖</button>
+        <button type="button" id="btn-codex-title" class="sci-btn" data-i18n="nav.backMainTitle">返回主標題</button>
+        <div class="page-title-tag">
+          <strong data-i18n="codex.title">生態百科</strong>
+          <span data-i18n="codex.sub">STARPORT CODEX</span>
+        </div>
+      </div>
+
+      <div class="codex-section-tabs" role="tablist" aria-label="Codex Sections">
+        <button type="button" class="codex-sec-btn active" data-codex-section="materials" data-i18n="codex.tabMaterials">物資與戰利品</button>
+        <button type="button" class="codex-sec-btn" data-codex-section="alicia" data-i18n="codex.tabAlicia">生態檔案：愛莉西亞</button>
+        <button type="button" class="codex-sec-btn" data-codex-section="roche" data-i18n="codex.tabRoche">生態檔案：洛希</button>
+        <button type="button" class="codex-sec-btn danger" data-codex-section="forbidden" data-i18n="codex.tabForbidden">禁區檔案：絕密</button>
+        <button type="button" class="codex-sec-btn test-tab" data-codex-section="scale" data-i18n="codex.tabScale">尺寸比較 [TEST]</button>
+      </div>
+
+      <div class="colony-stage-pill" id="codex-count-pill">檔案數：12</div>
+    </header>
+
+    <!-- SECTION A: Material & Rare Loot Encyclopedia -->
+    <div id="codex-view-materials" class="codex-main">
+      <section class="sci-card codex-catalog-card">
+        <div class="view-header">
+          <h3 data-i18n="codex.catalogTitle">物資與戰利品目錄</h3>
+          <div class="subtab-bar" id="codex-filter-bar">
+            <button type="button" class="subtab-btn active" data-codex-filter="all" data-i18n="codex.filterAll">全部</button>
+            <button type="button" class="subtab-btn" data-codex-filter="1">T1</button>
+            <button type="button" class="subtab-btn" data-codex-filter="2">T2</button>
+            <button type="button" class="subtab-btn" data-codex-filter="3">T3</button>
+            <button type="button" class="subtab-btn" data-codex-filter="4" data-i18n="codex.filterRare">稀有</button>
+            <button type="button" class="subtab-btn" data-codex-filter="0" data-i18n="codex.filterCurrency">通貨/籌碼</button>
+          </div>
+        </div>
+        <div id="codex-grid" class="codex-grid view-scroll"></div>
+      </section>
+
+      <aside class="sci-card codex-detail-card">
+        <div id="codex-detail" class="codex-detail-body"></div>
+      </aside>
+    </div>
+
+    <!-- SECTION B: Dedicated Alicia Dossier Page -->
+    <div id="codex-view-alicia" class="codex-alicia-layout hidden"></div>
+
+    <!-- SECTION B2: Dedicated Roche (Noctumbra) Dossier Page -->
+    <div id="codex-view-roche" class="codex-alicia-layout hidden"></div>
+
+    <!-- SECTION C: Classified Forbidden Zone Dossier -->
+    <div id="codex-view-forbidden" class="codex-forbidden-layout hidden"></div>
+
+    <!-- SECTION D (EXPERIMENTAL / DECOUPLED): 3D Scale Comparator Mount (js/scaleCompare.js) -->
+    <div id="codex-view-scale" class="codex-scale-layout hidden"></div>
+  </div>
+
+  <!-- ================= INTERSTELLAR CARD NEGOTIATION MODAL ================= -->
+  <div id="negotiation-overlay" class="sci-modal hidden">
+    <div class="sci-card neg-shell">
+      <div class="view-header" style="padding:0 0 10px;background:transparent;">
+        <div>
+          <h3 id="neg-agenda-title">星際通訊</h3>
+          <span class="vh-sub" id="neg-agenda-sub">CARD NEGOTIATION TEMPLATE</span>
+        </div>
+        <button type="button" id="btn-neg-close" class="sci-btn">返回</button>
+      </div>
+
+      <div class="neg-bars">
+        <div class="neg-bar-box">
+          <div class="neg-bar-head"><span>信任度</span><strong id="neg-trust-val" style="color:var(--sci-cyan)">80 / 80</strong></div>
+          <div class="neg-track"><div id="neg-trust-fill" class="neg-fill trust" style="width:100%"></div></div>
+        </div>
+        <div class="neg-bar-box">
+          <div class="neg-bar-head"><span>質疑度</span><strong id="neg-doubt-val" style="color:var(--sci-violet)">100 / 100</strong></div>
+          <div class="neg-track"><div id="neg-doubt-fill" class="neg-fill doubt" style="width:100%"></div></div>
+        </div>
+      </div>
+
+      <div class="neg-stage">
+        <img id="neg-alicia-img" src="assets/characters/alicia_talk_sigh.png" alt="愛麗西亞" />
+        <div class="neg-dialogue">
+          <h4 id="neg-speaker-tag">ALICIA</h4>
+          <p id="neg-quote" class="neg-quote">（對話內容預留位）</p>
+          <div id="neg-log" class="neg-log"></div>
+        </div>
+      </div>
+
+      <div id="neg-hand" class="neg-hand"></div>
+    </div>
+  </div>
+
+  <!-- ================= SYSTEM SETTINGS MODAL ================= -->
+  <div id="settings-overlay" class="sci-modal hidden">
+    <div class="sci-card settings-shell">
+      <div class="view-header" style="padding:0 0 10px;background:transparent;">
+        <h3 data-i18n="settings.title">系統設定 · SYSTEM CONFIG</h3>
+        <button type="button" id="btn-settings-close" class="sci-btn" data-i18n="settings.close">關閉</button>
+      </div>
+      <div class="setting-row" style="flex-direction:row;justify-content:space-between;align-items:center;padding-bottom:8px;border-bottom:1px solid var(--sci-line);">
+        <span style="font-size:12.5px;color:#d4dfef;" data-i18n="settings.langLabel">介面語言 (Language)</span>
+        <div class="lang-toggle-group" role="group" aria-label="Language">
+          <button type="button" id="btn-set-lang-zh" class="sci-btn lang-btn active" data-lang-choice="zh-Hant">繁體中文</button>
+          <button type="button" id="btn-set-lang-en" class="sci-btn lang-btn" data-lang-choice="en">English</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label><span data-i18n="settings.bgm">背景音樂音量 (BGM)</span><strong id="set-bgm-val">34%</strong></label>
+        <input id="set-bgm-slider" type="range" min="0" max="100" value="34" />
+      </div>
+      <div class="setting-row">
+        <label><span data-i18n="settings.sfx">音效音量 (SFX)</span><strong id="set-sfx-val">100%</strong></label>
+        <input id="set-sfx-slider" type="range" min="0" max="100" value="100" />
+      </div>
+      <div class="setting-row" style="flex-direction:row;justify-content:space-between;align-items:center;">
+        <span style="font-size:12.5px;color:#d4dfef;" data-i18n="settings.muteLabel">全域靜音</span>
+        <button type="button" id="btn-set-mute" class="sci-btn">音訊：開啟</button>
+      </div>
+      <div class="setting-row" style="padding-top:10px;border-top:1px solid var(--sci-line);flex-direction:row;justify-content:space-between;align-items:center;">
+        <span style="font-size:11.5px;color:var(--sci-muted);" data-i18n="settings.resetDesc">重置所有進度與安定區存檔</span>
+        <button type="button" id="btn-set-reset" class="sci-btn amber" data-i18n="settings.resetBtn">重置存檔</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= POST-SORTIE DEBRIEF OVERLAY ================= -->
+  <div id="debrief-overlay" class="modal-overlay hidden">
+    <div class="debrief-card">
+      <span id="debrief-badge" class="debrief-badge win">撤離完成</span>
+      <h2 id="debrief-title">已返抵安定區星港</h2>
+      <p id="debrief-desc" class="debrief-desc"></p>
+
+      <div id="debrief-loot-grid" class="debrief-loot-grid"></div>
+
+      <div class="debrief-actions">
+        <button type="button" id="btn-debrief-hangar" class="btn-primary-launch" data-i18n="debrief.btnHub">進入星港整裝</button>
+        <button type="button" id="btn-debrief-retry" class="btn-secondary" data-i18n="debrief.btnRetry">再次出擊</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= DRAMATIC LAUNCH BAY COUNTDOWN SEQUENCE (3 -> 2 -> 1 -> LAUNCH) ================= -->
+  <div id="launch-transition" class="launch-transition hidden" aria-hidden="true">
+    <div class="lt-scanlines" aria-hidden="true"></div>
+
+    <!-- Top Heavy Aerospace Hazard Warning Bar -->
+    <div class="lt-hazard-band top">
+      <div class="lt-chevrons"></div>
+      <div class="lt-marquee">
+        <span id="lt-marquee-top-a">▲ WARNING // LAUNCH BAY DEPRESSURIZING // STARSHIP CATAPULT ARMED // GRAVITY WELL ENTRY ▲</span>
+        <span id="lt-marquee-top-b">▲ WARNING // LAUNCH BAY DEPRESSURIZING // STARSHIP CATAPULT ARMED // GRAVITY WELL ENTRY ▲</span>
+      </div>
+      <div class="lt-chevrons"></div>
+    </div>
+
+    <!-- Center Tactical Ignition Reticle & Countdown -->
+    <div class="lt-center-stage">
+      <div class="lt-reticle-ring" id="lt-reticle-ring" aria-hidden="true"></div>
+      <div class="lt-shockwave" id="lt-shockwave" aria-hidden="true"></div>
+      <div class="lt-inner">
+        <div id="lt-alert-tag" class="lt-alert-tag" data-i18n="launch.alertTag">▲ CAUTION // STARSHIP LAUNCH SEQUENCE ▲</div>
+        <span id="lt-sector-label" class="lt-sector">TARGET LOCK // SECTOR 01 · 荒蕪之谷</span>
+        <div id="lt-count-num" class="lt-count">3</div>
+        <div id="lt-status-line" class="lt-status-line">MAIN REACTOR IGNITION</div>
+
+        <div class="lt-checklist">
+          <span id="lt-chk-1" class="lt-chk active"><i></i><em id="lt-chk-1-txt" data-i18n="launch.chk1">反應爐點火</em></span>
+          <span id="lt-chk-2" class="lt-chk"><i></i><em id="lt-chk-2-txt" data-i18n="launch.chk2">彈射軌鎖定</em></span>
+          <span id="lt-chk-3" class="lt-chk"><i></i><em id="lt-chk-3-txt" data-i18n="launch.chk3">重力井切入</em></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Heavy Aerospace Hazard Warning Bar -->
+    <div class="lt-hazard-band bottom">
+      <div class="lt-chevrons reverse"></div>
+      <div class="lt-marquee reverse">
+        <span id="lt-marquee-bot-a">▲ ALL HANDS BRACE FOR LAUNCH // INHIBITOR INJECTION ACTIVE // CLEAR CATAPULT DECK ▲</span>
+        <span id="lt-marquee-bot-b">▲ ALL HANDS BRACE FOR LAUNCH // INHIBITOR INJECTION ACTIVE // CLEAR CATAPULT DECK ▲</span>
+      </div>
+      <div class="lt-chevrons reverse"></div>
+    </div>
+
+    <div id="lt-flash" class="lt-flash" aria-hidden="true"></div>
+  </div>
+
+  <!-- Global Minimal Toast Line (Visible over Title, Hub, Modals & 3D Sortie) -->
+  <div id="toast-feed" class="toast-feed"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
