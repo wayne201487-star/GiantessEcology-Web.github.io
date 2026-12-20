@@ -2,9 +2,16 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GIANTESS ECOLOGY — Alpha 0.0.3</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#03050a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GIANTESS ECOLOGY" />
+  <title>GIANTESS ECOLOGY — Alpha 0.0.5</title>
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" href="assets/logo.png" />
+  <link rel="apple-touch-icon" href="assets/logo.png" />
   <style>
     /* Critical inline boot-splash CSS: renders immediately at frame 0 (zero white flash, zero half-loaded UI!) */
     html, body { background: #03050a; }
@@ -45,8 +52,8 @@
       font-size: 11px; letter-spacing: 0.12em; color: rgba(164, 196, 224, 0.72);
     }
   </style>
-  <link rel="stylesheet" href="styles.css" />
-  <link rel="stylesheet" href="hub.css" />
+  <link rel="stylesheet" href="styles.css?v=20261219d" />
+  <link rel="stylesheet" href="hub.css?v=20261219f" />
   <script type="importmap">
     {
       "imports": {
@@ -109,10 +116,10 @@
             <kbd>X</kbd><span data-i18n="hud.skillScan">掃描</span><strong id="skill-scan-cd" data-i18n="hud.ready">就緒</strong>
           </div>
           <div id="skill-salvo" class="sk-item ready">
-            <kbd>R</kbd><span data-i18n="hud.skillSalvo">齊射</span><strong id="skill-salvo-cd">×4</strong>
+            <kbd>LMB</kbd><span data-i18n="hud.skillSalvo">開砲</span><strong id="skill-salvo-cd">×4</strong>
           </div>
           <div id="skill-dash" class="sk-item ready">
-            <kbd>F</kbd><span data-i18n="hud.skillDash">閃避</span><strong id="skill-dash-cd" data-i18n="hud.ready">就緒</strong>
+            <kbd>Space</kbd><span data-i18n="hud.skillDash">閃避</span><strong id="skill-dash-cd" data-i18n="hud.ready">就緒</strong>
           </div>
         </div>
 
@@ -211,6 +218,7 @@
       <nav class="tr-menu">
         <button type="button" id="btn-open-hangar" class="tr-link accent" data-i18n="hud.btnHub">星港</button>
         <button type="button" id="btn-cam-view" class="tr-link" data-i18n="hud.camChase">追尾</button>
+        <button type="button" id="btn-hud-fullscreen" class="tr-link" data-i18n="hud.fullscreenOn">全螢幕</button>
         <button type="button" id="btn-toggle-drawer" class="tr-link debug-only hidden" data-i18n="hud.btnTune">調校</button>
         <button type="button" id="btn-mute-sfx" class="tr-link" data-i18n="hud.audioOn">音訊</button>
       </nav>
@@ -225,7 +233,8 @@
           <p id="alicia-comms-text" class="alicia-quote">……嗯？右腳趾癢癢的……？</p>
         </div>
         <button type="button" id="btn-alicia-poke" class="alicia-portrait-btn" data-i18n-title="hud.aliciaPokeTitle" title="聆聽愛麗西亞低語">
-          <img id="alicia-comms-portrait" src="assets/characters/alicia_talk_sigh.png" alt="Alicia" class="alicia-portrait-cutout" />
+          <canvas id="alicia-comms-l2d" class="alicia-portrait-l2d hidden" width="296" height="296"></canvas>
+          <img id="alicia-comms-portrait" src="assets/characters/alicia_talk_sigh.webp" alt="Alicia" class="alicia-portrait-cutout hidden" />
         </button>
       </section>
 
@@ -305,10 +314,50 @@
       </div>
     </aside>
 
+    <!-- Mobile Landscape Multi-Touch HUD Overlay (Auto-Shown Only on Touch Devices in Sortie/Scenic) -->
+    <div id="mobile-controls" class="mobile-controls hidden" aria-hidden="true">
+      <div id="touch-joy-zone" class="touch-joy-zone">
+        <div id="touch-joy-base" class="touch-joy-base">
+          <div id="touch-joy-knob" class="touch-joy-knob"></div>
+        </div>
+      </div>
+      <div id="touch-look-zone" class="touch-look-zone"></div>
+      <div class="mob-action-cluster">
+        <button type="button" id="btn-mob-scan" class="mob-btn mob-btn-sm mob-scan">
+          <span class="mb-label" data-i18n="hud.mobScan">掃描</span>
+          <strong id="mob-scan-cd" class="mb-sub">就緒</strong>
+        </button>
+        <button type="button" id="btn-mob-boost" class="mob-btn mob-btn-md mob-boost">
+          <span class="mb-label" data-i18n="hud.mobBoost">閃避/加速</span>
+          <strong id="mob-boost-cd" class="mb-sub">就緒</strong>
+        </button>
+        <button type="button" id="btn-mob-mine" class="mob-btn mob-btn-md mob-mine">
+          <span class="mb-label" data-i18n="hud.mobMine">採礦</span>
+        </button>
+        <button type="button" id="btn-mob-fire" class="mob-btn mob-btn-lg mob-fire ready">
+          <span id="mob-fire-cd" class="mb-main" data-i18n="hud.mobFire">開砲</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Interactive First-Sortie Flight Controls Checklist (auto-switches PC / Mobile) -->
+    <aside id="flight-tut-card" class="flight-tut-card hidden" aria-live="polite">
+      <div class="ftc-head">
+        <strong data-i18n="tut.flightTitle">飛船操控實戰提示</strong>
+        <button type="button" id="btn-flight-tut-close" class="ftc-close" data-i18n="tut.flightClose">跳過</button>
+      </div>
+      <ul class="ftc-list">
+        <li id="ftc-step-move" class="ftc-item"><span class="ftc-chk">○</span><span id="ftc-txt-move">移動滑鼠轉向準心 ＋ WASD 飛行</span></li>
+        <li id="ftc-step-fire" class="ftc-item"><span class="ftc-chk">○</span><span id="ftc-txt-fire">左鍵（或 R）發射全彈齊射飛彈</span></li>
+        <li id="ftc-step-mine" class="ftc-item"><span class="ftc-chk">○</span><span id="ftc-txt-mine">靠近礦點按 E 鍵切換採礦光束</span></li>
+        <li id="ftc-step-dash" class="ftc-item"><span class="ftc-chk">○</span><span id="ftc-txt-dash">Space 閃避 / 右鍵推進（滿載飛向綠光束撤離）</span></li>
+      </ul>
+    </aside>
+
     <!-- Whisper-Minimal Bottom Key Legend (No Opaque Box!) -->
     <footer id="bottom-hint" class="bottom-whisper">
-      <span><kbd>WASD</kbd> 飛行 · <kbd>Space</kbd>/<kbd>C</kbd> 升降 · <kbd>左鍵</kbd> 轉向 · <kbd>右鍵</kbd> 加速</span>
-      <span><kbd>Shift</kbd> 開砲 · <kbd>E</kbd> 採礦 · <kbd>X</kbd>/<kbd>Tab</kbd> 掃描 · <kbd>R</kbd> 齊射 · <kbd>F</kbd> 閃避</span>
+      <span><kbd>WASD</kbd> 沿準心飛行 · <kbd>滑鼠</kbd> 準心轉向 · <kbd>左鍵</kbd> 齊射開砲 · <kbd>右鍵</kbd> 加速</span>
+      <span><kbd>E</kbd> 切換採礦 · <kbd>Space</kbd> 閃避 · <kbd>X</kbd> 掃描 · <kbd>V</kbd> 視角</span>
     </footer>
   </div>
 
@@ -355,8 +404,9 @@
     </main>
 
     <footer class="title-footer">
-      <span>GIANTESS ECOLOGY · ALPHA 0.0.3 · PC DESKTOP</span>
+      <span>GIANTESS ECOLOGY · ALPHA 0.0.5 · PC DESKTOP</span>
       <div class="title-footer-controls">
+        <button type="button" id="btn-title-fullscreen" class="title-audio-btn" data-i18n="hud.fullscreenOn">全螢幕</button>
         <button type="button" id="btn-title-lang" class="title-audio-btn lang-pill">繁體中文 / EN</button>
         <button type="button" id="btn-title-mute" class="title-audio-btn">音訊：開啟</button>
       </div>
@@ -385,14 +435,15 @@
     </header>
 
     <div class="hub-main">
-      <!-- LEFT COLUMN: NPC Portrait + Independent Page Navigation -->
+      <!-- LEFT COLUMN: Alicia 3/4 Live2D Bust + Independent Page Navigation -->
       <aside class="hub-left">
         <section class="sci-card officer-card">
-          <div class="officer-portrait-wrap">
-            <img id="hub-officer-img" src="assets/characters/npc_commander.jpg" alt="Officer" />
+          <div class="officer-portrait-wrap" id="hub-alicia-stage">
+            <canvas id="hub-alicia-l2d" class="hub-alicia-l2d hidden" width="360" height="360"></canvas>
+            <img id="hub-officer-img" src="assets/characters/alicia_talk_sigh.webp" alt="Alicia" class="hub-alicia-fallback hidden" />
             <div class="officer-meta-badge">
-              <strong id="hub-officer-name">指揮官</strong>
-              <span id="hub-officer-role">星港中樞</span>
+              <strong id="hub-officer-name">愛麗西亞 · ALICIA</strong>
+              <span id="hub-officer-role" class="hub-alicia-line">ENTITY // ALICIA-00</span>
             </div>
           </div>
         </section>
@@ -427,7 +478,7 @@
       <main class="sci-card hub-center">
         <section id="view-starchart" class="hub-view active">
           <div class="starchart-stage">
-            <img src="assets/ui/starchart_bg.png" alt="" class="starchart-bg-img" aria-hidden="true" />
+            <img src="assets/ui/starchart_bg.webp" alt="" class="starchart-bg-img" aria-hidden="true" />
             <div class="starchart-holo-grid" aria-hidden="true"></div>
             <div class="starchart-hud-top">
               <span class="starchart-hud-pill">ENTITY // ALICIA-00 · STAR CHART</span>
@@ -435,7 +486,8 @@
             </div>
             <div class="starchart-canvas-wrap">
               <div class="starchart-alicia-frame">
-                <img src="assets/ui/starchart_alicia.png" alt="Alicia Anatomical Star Chart" class="starchart-alicia-img" />
+                <canvas id="starchart-alicia-l2d" class="starchart-alicia-l2d hidden" width="1050" height="586"></canvas>
+                <img id="starchart-alicia-img" src="assets/ui/starchart_alicia.webp" alt="Alicia Anatomical Star Chart" class="starchart-alicia-img hidden" />
                 <div id="starchart-pins"></div>
               </div>
             </div>
@@ -458,7 +510,7 @@
           <div class="sector-quick-pills" id="deploy-sector-pills"></div>
 
           <div class="deploy-map-preview hub-preview-tall">
-            <img id="deploy-map-img" src="assets/ui/map_toe_crevice.jpg" alt="Target Sector Preview" />
+            <img id="deploy-map-img" src="assets/ui/map_toe_crevice.webp" alt="Target Sector Preview" />
             <div id="deploy-map-locked" class="deploy-map-locked hidden">
               <strong data-i18n="hub.lockedTitle">🔒 航道尚未開放</strong>
               <span id="deploy-map-locked-sub" data-i18n="hub.lockedSub">後續版本解鎖</span>
@@ -466,15 +518,9 @@
             <div id="deploy-map-tag" class="deploy-map-tag">SECTOR 01 · 荒蕪之谷</div>
           </div>
 
-          <div id="hub-sector-intel" class="hub-sector-intel"></div>
-          <div id="deploy-stats-compact" class="deploy-stats-compact"></div>
+          <div id="hub-subzone-list" class="hub-subzone-list"></div>
           <div id="deploy-warn-pill" class="deploy-warn-pill hidden"></div>
         </div>
-
-        <button type="button" id="btn-go-prep" class="btn-confirm-deploy">
-          <span id="btn-go-prep-text">鎖定地圖 · 進入出擊整備</span>
-          <small data-i18n="hub.ctaSubPrep">PROCEED TO LOADOUT</small>
-        </button>
       </aside>
     </div>
   </div>
@@ -497,57 +543,50 @@
     </header>
 
     <div class="prep-main">
-      <!-- LEFT: Starship Drydock Showcase + Module / Tech / Inhibitor Synthesis -->
-      <section class="sci-card prep-workbench">
-        <div class="prep-drydock-banner">
-          <img src="assets/ui/starship_hangar.jpg" alt="Starship Drydock" class="prep-hangar-bg" />
-          <div class="prep-drydock-overlay">
-            <div class="prep-tech-chip">
-              <img src="assets/characters/npc_scientist.jpg" alt="Chief Engineer" />
-              <div>
-                <strong data-i18n="prep.drydockTitle">戰艦整備艙</strong>
-                <span>DRY-DOCK READY</span>
-              </div>
+      <!-- LEFT: Live Interactive 3D Starship Hangar Showcase (Updates in real time as modules change) -->
+      <section class="sci-card prep-showcase-col">
+        <div class="prep-3d-stage">
+          <canvas id="prep-ship-canvas" class="prep-ship-canvas"></canvas>
+          <div class="prep-stage-hud-top">
+            <div class="prep-ship-badge">
+              <strong data-i18n="prep.drydockTitle">哥德重型採礦巡洋艦</strong>
+              <span id="prep-equipped-summary">MOUNTED 0 / 6 MODULES</span>
+            </div>
+            <div class="prep-orbit-hint" data-i18n="prep.orbitHint">拖曳旋轉視角 · 滾輪縮放</div>
+          </div>
+          <div class="prep-stage-hud-bottom">
+            <div class="prep-intel-dock">
+              <div id="prep-sector-intel" class="prep-sector-intel"></div>
+              <div id="prep-anomaly-strip" class="prep-anomaly-strip hidden"></div>
             </div>
             <div id="prep-ship-vitals" class="prep-ship-vitals"></div>
           </div>
         </div>
-
-        <div class="view-header">
-          <h3 data-i18n="prep.workbenchTitle">裝備配置與藍圖</h3>
-          <div class="subtab-bar">
-            <button type="button" class="subtab-btn active" data-refit-sub="modules" data-i18n="prep.tabModules">戰艦模組</button>
-            <button type="button" class="subtab-btn" data-refit-sub="techs" data-i18n="prep.tabTechs">生態科技</button>
-            <button type="button" class="subtab-btn" data-refit-sub="inhibitors" data-i18n="prep.tabInhibitors">抑制劑合成</button>
-          </div>
-        </div>
-        <div id="refit-body" class="view-scroll"></div>
       </section>
 
-      <!-- RIGHT: Locked Target Preview, 0-5 Inhibitor Wager Rack & Final Launch -->
-      <aside class="sci-card prep-launch-col">
-        <div class="deploy-scroll">
-          <div class="deploy-map-preview">
-            <img id="prep-map-img" src="assets/ui/map_toe_crevice.jpg" alt="Locked Sector" />
-            <div id="prep-map-tag" class="deploy-map-tag">SECTOR 01 · 荒蕪之谷</div>
+      <!-- RIGHT: Top = Neuro-Inhibitors (Consumed on every sortie) / Bottom = 6 Consumable Ship Modules -->
+      <aside class="sci-card prep-loadout-col">
+        <div class="wager-box prep-inhib-box">
+          <div class="wager-head">
+            <strong data-i18n="prep.wagerTitle">攜帶神經抑制劑</strong>
+            <span id="wager-stock-label">庫存 3 支</span>
           </div>
-
-          <div class="wager-box">
-            <div class="wager-head">
-              <strong data-i18n="prep.wagerTitle">攜帶抑制劑籌碼</strong>
-              <span id="wager-stock-label">庫存 3 支</span>
-            </div>
-            <div id="vial-rack" class="vial-rack" role="group" aria-label="Inhibitor Wager"></div>
-            <div class="wager-controls">
-              <span id="wager-time-readout" class="wager-time-readout">滯留 <strong>90 秒</strong></span>
-              <button type="button" id="btn-quick-synth" class="sci-btn" data-i18n="prep.btnQuickSynth">合成抑制劑</button>
-            </div>
-            <div class="wager-risk-note" data-i18n="prep.wagerRisk">成功保留 · 失敗扣除</div>
+          <div id="vial-rack" class="vial-rack" role="group" aria-label="Inhibitor Loadout"></div>
+          <div class="wager-controls">
+            <span id="wager-time-readout" class="wager-time-readout">滯留 <strong>90 秒</strong></span>
+            <span class="wager-risk-badge" data-i18n="prep.wagerRisk">出擊即消耗 · 無論成敗</span>
           </div>
-
-          <div id="prep-readiness-list" class="prep-readiness-list"></div>
-          <div id="prep-warn-pill" class="deploy-warn-pill hidden"></div>
         </div>
+
+        <div class="prep-modules-wrap">
+          <div class="prep-modules-head">
+            <strong data-i18n="prep.modulesTitle">本次出擊戰艦模組</strong>
+            <span data-i18n="prep.modulesRisk">可消耗裝備 · 失敗損毀</span>
+          </div>
+          <div id="prep-modules-list" class="prep-modules-list"></div>
+        </div>
+
+        <div id="prep-warn-pill" class="deploy-warn-pill hidden"></div>
 
         <div class="prep-cta-stack">
           <button type="button" id="btn-confirm-deploy" class="btn-confirm-deploy">
@@ -559,49 +598,9 @@
     </div>
   </div>
 
-  <!-- ================= GUI 4: INDEPENDENT SAFE-ZONE COLONY CITY PAGE ================= -->
-  <div id="colony-screen" class="subpage-screen hidden">
-    <header class="hub-topbar">
-      <div class="page-nav-left">
-        <button type="button" id="btn-colony-back-hub" class="sci-btn" data-i18n="nav.backHub">← 返回星圖</button>
-        <button type="button" id="btn-colony-title" class="sci-btn" data-i18n="nav.backMainTitle">返回主標題</button>
-        <div class="page-title-tag">
-          <strong data-i18n="colony.title">安定區經營</strong>
-          <span data-i18n="colony.sub">SAFE-ZONE COLONY</span>
-        </div>
-      </div>
-
-      <div id="colony-res-strip" class="hub-res-strip"></div>
-
-      <div class="colony-stage-pill" id="colony-stage-pill">STAGE 01 · 表皮前哨營地</div>
-    </header>
-
-    <div class="colony-main">
-      <!-- TOP HERO: Live Evolving Skin-Surface Cityscape Panorama -->
-      <section class="sci-card colony-panorama-card">
-        <canvas id="colony-city-canvas" class="colony-city-canvas"></canvas>
-        <div class="colony-pano-hud-top">
-          <div class="colony-pano-title">
-            <span id="colony-pano-code" class="cp-code">STAGE 01</span>
-            <strong id="colony-pano-name">表皮前哨營地</strong>
-            <span id="colony-pano-dev" class="cp-dev">DEV 28</span>
-          </div>
-          <div class="colony-stage-preview-bar" role="group" aria-label="Colony Stage Preview">
-            <button type="button" class="csp-btn active" data-colony-preview="0" data-i18n="colony.actualStage">實際規模</button>
-            <button type="button" class="csp-btn" data-colony-preview="1">S1</button>
-            <button type="button" class="csp-btn" data-colony-preview="2">S2</button>
-            <button type="button" class="csp-btn" data-colony-preview="3">S3</button>
-            <button type="button" class="csp-btn" data-colony-preview="4">S4</button>
-          </div>
-        </div>
-        <div id="colony-pano-chips" class="colony-pano-chips"></div>
-      </section>
-
-      <!-- BOTTOM DECK: Colony Metrics, T2 Market & Permanent Facilities -->
-      <section class="sci-card colony-manage-card">
-        <div id="colony-body" class="view-scroll"></div>
-      </section>
-    </div>
+  <!-- ================= GUI 4: EMBEDDED 3D COLONY PAGE (NO PAGE RELOAD) ================= -->
+  <div id="colony-screen" class="subpage-screen hidden" style="padding:0;gap:0;background:#070a10;">
+    <iframe id="colony-3d-frame" title="3D 安定區基建" style="position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#070a10;"></iframe>
   </div>
 
   <!-- ================= GUI 5: INDEPENDENT ENCYCLOPEDIA (MATERIALS + ALICIA + FORBIDDEN ZONE) ================= -->
@@ -618,8 +617,7 @@
 
       <div class="codex-section-tabs" role="tablist" aria-label="Codex Sections">
         <button type="button" class="codex-sec-btn active" data-codex-section="materials" data-i18n="codex.tabMaterials">物資與戰利品</button>
-        <button type="button" class="codex-sec-btn" data-codex-section="alicia" data-i18n="codex.tabAlicia">生態檔案：愛莉西亞</button>
-        <button type="button" class="codex-sec-btn" data-codex-section="roche" data-i18n="codex.tabRoche">生態檔案：洛希</button>
+        <button type="button" class="codex-sec-btn" data-codex-section="giantess" data-i18n="codex.tabGiantess">巨娘生態檔案</button>
         <button type="button" class="codex-sec-btn danger" data-codex-section="forbidden" data-i18n="codex.tabForbidden">禁區檔案：絕密</button>
         <button type="button" class="codex-sec-btn test-tab" data-codex-section="scale" data-i18n="codex.tabScale">尺寸比較 [TEST]</button>
       </div>
@@ -649,11 +647,15 @@
       </aside>
     </div>
 
-    <!-- SECTION B: Dedicated Alicia Dossier Page -->
-    <div id="codex-view-alicia" class="codex-alicia-layout hidden"></div>
-
-    <!-- SECTION B2: Dedicated Roche (Noctumbra) Dossier Page -->
-    <div id="codex-view-roche" class="codex-alicia-layout hidden"></div>
+    <!-- SECTION B: Unified Giantess Ecology Dossiers (Alicia / Roche / Future Entities) -->
+    <div id="codex-view-giantess" class="codex-giantess-layout hidden">
+      <div class="subtab-bar codex-giantess-subtabs" id="codex-giantess-subtabs">
+        <button type="button" class="subtab-btn active" data-codex-giantess="alicia" data-i18n="codex.tabAlicia">生態檔案：愛莉西亞</button>
+        <button type="button" class="subtab-btn" data-codex-giantess="roche" data-i18n="codex.tabRoche">生態檔案：洛希</button>
+      </div>
+      <div id="codex-view-alicia" class="codex-alicia-layout" style="flex:1;min-height:0;"></div>
+      <div id="codex-view-roche" class="codex-alicia-layout hidden" style="flex:1;min-height:0;"></div>
+    </div>
 
     <!-- SECTION C: Classified Forbidden Zone Dossier -->
     <div id="codex-view-forbidden" class="codex-forbidden-layout hidden"></div>
@@ -685,7 +687,7 @@
       </div>
 
       <div class="neg-stage">
-        <img id="neg-alicia-img" src="assets/characters/alicia_talk_sigh.png" alt="愛麗西亞" />
+        <img id="neg-alicia-img" src="assets/characters/alicia_talk_sigh.webp" alt="愛麗西亞" />
         <div class="neg-dialogue">
           <h4 id="neg-speaker-tag">ALICIA</h4>
           <p id="neg-quote" class="neg-quote">（對話內容預留位）</p>
@@ -709,6 +711,7 @@
         <div class="lang-toggle-group" role="group" aria-label="Language">
           <button type="button" id="btn-set-lang-zh" class="sci-btn lang-btn active" data-lang-choice="zh-Hant">繁體中文</button>
           <button type="button" id="btn-set-lang-en" class="sci-btn lang-btn" data-lang-choice="en">English</button>
+          <button type="button" id="btn-set-lang-ja" class="sci-btn lang-btn" data-lang-choice="ja">日本語</button>
         </div>
       </div>
       <div class="setting-row">
@@ -723,9 +726,67 @@
         <span style="font-size:12.5px;color:#d4dfef;" data-i18n="settings.muteLabel">全域靜音</span>
         <button type="button" id="btn-set-mute" class="sci-btn">音訊：開啟</button>
       </div>
+      <div class="setting-row" style="gap:6px;padding-top:8px;border-top:1px solid var(--sci-line);">
+        <span style="font-size:12.5px;color:#d4dfef;" data-i18n="settings.skinLabel">愛麗西亞外觀 (Alicia Skin)</span>
+        <div class="lang-toggle-group" role="group" aria-label="Alicia Skin" style="flex-wrap:wrap;gap:6px;">
+          <button type="button" id="btn-set-skin-default" class="sci-btn lang-btn active" data-alicia-skin="live2d_default" data-i18n="settings.skinDefault">Live2D 預設</button>
+          <button type="button" id="btn-set-skin-uniform" class="sci-btn lang-btn" data-alicia-skin="live2d_uniform" data-i18n="settings.skinUniform">Live2D 制服</button>
+          <button type="button" id="btn-set-skin-static" class="sci-btn lang-btn" data-alicia-skin="static_tex" data-i18n="settings.skinStatic">靜態貼圖</button>
+        </div>
+      </div>
+      <div class="setting-row" style="padding-top:10px;border-top:1px solid var(--sci-line);flex-direction:row;justify-content:space-between;align-items:center;">
+        <span style="font-size:12px;color:var(--sci-muted);" data-i18n="settings.replayTutDesc">重新觀看循環簡報與飛船操控引導</span>
+        <button type="button" id="btn-set-replay-tut" class="sci-btn" data-i18n="settings.replayTutBtn">重播新手教學</button>
+      </div>
+      <div class="setting-row savecode-section" style="padding-top:10px;border-top:1px solid var(--sci-line);">
+        <div class="savecode-head">
+          <span style="font-size:12.5px;color:#d4dfef;" data-i18n="settings.saveCodeLabel">存檔碼備份與轉移 (Save Code)</span>
+          <span style="font-size:11px;color:var(--sci-muted);" data-i18n="settings.saveCodeHint">跨裝置轉移或防止手機快取清除（含星艦與安定區進度）</span>
+        </div>
+        <textarea id="set-savecode-input" class="savecode-box" rows="2" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="點擊「複製存檔碼」產生，或在此貼上備份碼後點擊載入..."></textarea>
+        <div class="savecode-actions">
+          <button type="button" id="btn-set-export-code" class="sci-btn primary" data-i18n="settings.exportCodeBtn">複製存檔碼</button>
+          <button type="button" id="btn-set-import-code" class="sci-btn" data-i18n="settings.importCodeBtn">載入存檔碼</button>
+        </div>
+      </div>
       <div class="setting-row" style="padding-top:10px;border-top:1px solid var(--sci-line);flex-direction:row;justify-content:space-between;align-items:center;">
         <span style="font-size:11.5px;color:var(--sci-muted);" data-i18n="settings.resetDesc">重置所有進度與安定區存檔</span>
         <button type="button" id="btn-set-reset" class="sci-btn amber" data-i18n="settings.resetBtn">重置存檔</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= FIRST-TIME NEW GAME BRIEFING MODAL ================= -->
+  <div id="tutorial-overlay" class="sci-modal hidden" role="dialog" aria-modal="true">
+    <div class="sci-card tut-shell">
+      <div class="tut-header">
+        <div>
+          <span class="tut-badge" data-i18n="tut.badge">SYSTEM BRIEFING // GIANTESS ECOLOGY</span>
+          <h2 class="tut-title" data-i18n="tut.title">3D 數十公里級星艦採礦撤離 × 天文級巨物表層據點建設</h2>
+          <p class="tut-sub" data-i18n="tut.sub">你將駕駛約 40 公里級重型採礦星艦深入天文級巨型觀測體「愛麗西亞（1 AU）」表層，執行資源採集、限時空間撤離與殖民地擴建</p>
+        </div>
+      </div>
+      <div class="tut-steps-grid">
+        <article class="tut-step-card">
+          <span class="tut-step-tag" data-i18n="tut.s1Tag">PHASE 01 // 空域採集與作戰</span>
+          <h3 data-i18n="tut.s1Title">星艦開採與武裝交戰</h3>
+          <p data-i18n="tut.s1Body">選定空域後駕駛星艦出擊，啟動採礦光束獲取表層礦物並擊墜非法敵艦。注意：進行開採可能會提升局部環境不穩定性，進而誘發環境震盪。</p>
+        </article>
+        <article class="tut-step-card">
+          <span class="tut-step-tag" data-i18n="tut.s2Tag">PHASE 02 // 限時空間撤離</span>
+          <h3 data-i18n="tut.s2Title">切入綠色撤離光束返航</h3>
+          <p data-i18n="tut.s2Body">每次作戰皆受限時倒數約束（可攜帶神經抑制劑延長）。務必於時限歸零前駛入綠色「撤離光束」以帶回全部物資；艦體損毀或超時僅能保留保險箱內的資源。</p>
+        </article>
+        <article class="tut-step-card">
+          <span class="tut-step-tag" data-i18n="tut.s3Tag">PHASE 03 // 安定區建設</span>
+          <h3 data-i18n="tut.s3Title">殖民據點與戰艦模組整裝</h3>
+          <p data-i18n="tut.s3Body">返回星港後可進入「安定區經營」擴建殖民設施與產線（該模式內附獨立引導教學），並製造、裝配消耗性戰艦模組以應對高階空域。</p>
+        </article>
+      </div>
+      <div class="tut-footer">
+        <button type="button" id="btn-tut-confirm" class="btn-confirm-deploy tut-cta">
+          <span data-i18n="tut.btnStart">確認簡報，進入星圖整備</span>
+        </button>
       </div>
     </div>
   </div>
@@ -793,6 +854,15 @@
 
   <!-- Global Minimal Toast Line (Visible over Title, Hub, Modals & 3D Sortie) -->
   <div id="toast-feed" class="toast-feed"></div>
+
+  <!-- Mobile Portrait Orientation Lock Overlay (Landscape-First Guard) -->
+  <div id="mobile-portrait-lock" class="mobile-portrait-lock hidden" role="dialog" aria-modal="true" aria-label="Rotate Device">
+    <div class="mpl-box">
+      <div class="mpl-phone-icon" aria-hidden="true"><span></span></div>
+      <strong data-i18n="mob.rotateTitle">請將裝置橫放遊玩</strong>
+      <p data-i18n="mob.rotateSub">本系統為橫向視界優化，請旋轉螢幕進入橫屏模式以解鎖操控介面。</p>
+    </div>
+  </div>
 
   <script type="module" src="js/main.js"></script>
 </body>

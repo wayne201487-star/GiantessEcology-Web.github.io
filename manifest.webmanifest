@@ -1,0 +1,19 @@
+{
+  "name": "GIANTESS ECOLOGY",
+  "short_name": "GiantessEco",
+  "description": "Deep-space cosmic giantess ecological extraction game.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#03050a",
+  "theme_color": "#03050a",
+  "icons": [
+    {
+      "src": "assets/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
