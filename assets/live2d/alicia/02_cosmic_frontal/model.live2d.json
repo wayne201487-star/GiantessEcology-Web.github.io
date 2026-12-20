@@ -1,0 +1,336 @@
+{
+    "mode":  "layered",
+    "id":  "02_cosmic_frontal",
+    "motions":  {
+                    "lookAround":  {
+                                       "angleX":  16,
+                                       "bodyX":  3,
+                                       "cycles":  1,
+                                       "duration":  3.2,
+                                       "bodyZ":  -1.5,
+                                       "angleY":  -5,
+                                       "angleZ":  -3
+                                   },
+                    "sigh":  {
+                                 "angleX":  -2,
+                                 "bodyX":  -1,
+                                 "bodyZ":  1.5,
+                                 "duration":  2.4,
+                                 "cyclesY":  1,
+                                 "angleY":  -9,
+                                 "angleZ":  4
+                             },
+                    "nod":  {
+                                "angleX":  2,
+                                "bodyX":  0,
+                                "bodyZ":  0,
+                                "duration":  1.35,
+                                "cyclesY":  2,
+                                "angleY":  -12,
+                                "angleZ":  2
+                            },
+                    "tilt":  {
+                                 "angleX":  7,
+                                 "bodyX":  2,
+                                 "cycles":  1,
+                                 "duration":  2,
+                                 "bodyZ":  2,
+                                 "angleY":  3,
+                                 "angleZ":  12
+                             }
+                },
+    "canvasWidth":  1045,
+    "parallaxStrength":  {
+                             "y":  0.011,
+                             "x":  0.015
+                         },
+    "canvasHeight":  1400,
+    "layers":  [
+                   {
+                       "grid":  [
+                                    8,
+                                    12
+                                ],
+                       "id":  "back_ribbon",
+                       "bbox":  {
+                                    "y":  465,
+                                    "w":  376,
+                                    "h":  884,
+                                    "x":  334
+                                },
+                       "parent":  "head",
+                       "deformers":  [
+                                         {
+                                             "param":  "ParamHairBack",
+                                             "waveAmp":  0.0025,
+                                             "type":  "hairBend",
+                                             "power":  1.8,
+                                             "amp":  0.015,
+                                             "waveFreq":  1.5
+                                         }
+                                     ],
+                       "name":  "後頸蝴蝶結與後髮馬尾",
+                       "pivot":  [
+                                     522,
+                                     535
+                                 ],
+                       "zDepth":  0.12,
+                       "file":  "layers/01_back_ribbon.webp"
+                   },
+                   {
+                       "grid":  [
+                                    10,
+                                    12
+                                ],
+                       "id":  "torso",
+                       "bbox":  {
+                                    "y":  475,
+                                    "w":  1023,
+                                    "h":  925,
+                                    "x":  16
+                                },
+                       "parent":  "body",
+                       "deformers":  [
+                                         {
+                                             "cx":  522,
+                                             "radius":  0.33,
+                                             "type":  "breathChest",
+                                             "jiggle":  0.004,
+                                             "amp":  0.009,
+                                             "cy":  870
+                                         }
+                                     ],
+                       "name":  "星海軀幹與雙臂",
+                       "pivot":  [
+                                     522,
+                                     1360
+                                 ],
+                       "zDepth":  0,
+                       "file":  "layers/02_torso_body.webp"
+                   },
+                   {
+                       "grid":  [
+                                    10,
+                                    12
+                                ],
+                       "id":  "cosmic_mask",
+                       "bbox":  {
+                                    "y":  684,
+                                    "w":  721,
+                                    "h":  716,
+                                    "x":  167
+                                },
+                       "parent":  "body",
+                       "deformers":  [
+                                         {
+                                             "cx":  522,
+                                             "radius":  0.33,
+                                             "type":  "breathChest",
+                                             "jiggle":  0.004,
+                                             "amp":  0.009,
+                                             "cy":  870
+                                         }
+                                     ],
+                       "role":  "cosmic_mask",
+                       "name":  "星雲星光遮罩",
+                       "pivot":  [
+                                     522,
+                                     1360
+                                 ],
+                       "zDepth":  0,
+                       "file":  "layers/10_cosmic_mask.webp"
+                   },
+                   {
+                       "grid":  [
+                                    6,
+                                    6
+                                ],
+                       "id":  "head_complete",
+                       "bbox":  {
+                                    "y":  0,
+                                    "w":  771,
+                                    "h":  737,
+                                    "x":  141
+                                },
+                       "parent":  "head",
+                       "deformers":  [
+
+                                     ],
+                       "name":  "完整頭部與雙角",
+                       "pivot":  [
+                                     522,
+                                     545
+                                 ],
+                       "zDepth":  0.35,
+                       "file":  "layers/03_head_complete.webp"
+                   },
+                   {
+                       "grid":  [
+                                    4,
+                                    4
+                                ],
+                       "id":  "blush",
+                       "bbox":  {
+                                    "y":  376,
+                                    "w":  304,
+                                    "h":  47,
+                                    "x":  371
+                                },
+                       "parent":  "head",
+                       "deformers":  [
+
+                                     ],
+                       "role":  "blush",
+                       "name":  "臉頰紅暈",
+                       "pivot":  [
+                                     522,
+                                     545
+                                 ],
+                       "zDepth":  0.35,
+                       "file":  "layers/07_blush.webp"
+                   },
+                   {
+                       "grid":  [
+                                    6,
+                                    4
+                                ],
+                       "id":  "eyes_closed",
+                       "bbox":  {
+                                    "y":  310,
+                                    "w":  328,
+                                    "h":  77,
+                                    "x":  359
+                                },
+                       "parent":  "head",
+                       "deformers":  [
+
+                                     ],
+                       "role":  "eyes_closed",
+                       "name":  "閉眼眨眼",
+                       "pivot":  [
+                                     522,
+                                     350
+                                 ],
+                       "zDepth":  0.35,
+                       "file":  "layers/04_eyes_closed.webp"
+                   },
+                   {
+                       "grid":  [
+                                    4,
+                                    4
+                                ],
+                       "id":  "mouth_smile",
+                       "bbox":  {
+                                    "y":  436,
+                                    "w":  81,
+                                    "h":  37,
+                                    "x":  483
+                                },
+                       "parent":  "head",
+                       "deformers":  [
+
+                                     ],
+                       "role":  "mouth_smile",
+                       "name":  "淡笑口型",
+                       "pivot":  [
+                                     522,
+                                     454
+                                 ],
+                       "zDepth":  0.35,
+                       "file":  "layers/06_mouth_smile.webp"
+                   },
+                   {
+                       "grid":  [
+                                    4,
+                                    4
+                                ],
+                       "id":  "mouth_open",
+                       "bbox":  {
+                                    "y":  434,
+                                    "w":  91,
+                                    "h":  44,
+                                    "x":  479
+                                },
+                       "parent":  "head",
+                       "deformers":  [
+
+                                     ],
+                       "role":  "mouth_open",
+                       "name":  "開口對嘴",
+                       "pivot":  [
+                                     522,
+                                     454
+                                 ],
+                       "zDepth":  0.35,
+                       "file":  "layers/05_mouth_open.webp"
+                   }
+               ],
+    "pivots":  {
+                   "body":  [
+                                522,
+                                1360
+                            ],
+                   "head":  [
+                                522,
+                                545
+                            ]
+               },
+    "name":  "艾莉西亞 · 星海天際正面",
+    "expressions":  [
+                        {
+                            "label":  "冷漠質疑",
+                            "params":  {
+                                           "ParamMouthOpenY":  0,
+                                           "ParamBlush":  0,
+                                           "ParamEyeLOpen":  1,
+                                           "ParamEyeROpen":  1,
+                                           "ParamMouthSmile":  0
+                                       },
+                            "id":  "default"
+                        },
+                        {
+                            "label":  "疏離淡笑",
+                            "params":  {
+                                           "ParamBlush":  0.1,
+                                           "ParamEyeLOpen":  1,
+                                           "ParamEyeROpen":  1,
+                                           "ParamMouthSmile":  1
+                                       },
+                            "id":  "smile"
+                        },
+                        {
+                            "label":  "微感發癢",
+                            "params":  {
+                                           "ParamBlush":  1,
+                                           "ParamEyeLOpen":  1,
+                                           "ParamEyeROpen":  1,
+                                           "ParamMouthSmile":  0
+                                       },
+                            "id":  "blush"
+                        },
+                        {
+                            "label":  "平靜閉眼",
+                            "params":  {
+                                           "ParamBlush":  0,
+                                           "ParamEyeLOpen":  0,
+                                           "ParamEyeROpen":  0,
+                                           "ParamMouthSmile":  0
+                                       },
+                            "id":  "closed"
+                        },
+                        {
+                            "label":  "微張低語",
+                            "params":  {
+                                           "ParamEyeLOpen":  1,
+                                           "ParamEyeROpen":  1,
+                                           "ParamMouthOpenY":  0.72
+                                       },
+                            "id":  "open"
+                        }
+                    ],
+    "defaultView":  {
+                        "panX":  0,
+                        "zoom":  0.94,
+                        "panY":  20
+                    }
+}

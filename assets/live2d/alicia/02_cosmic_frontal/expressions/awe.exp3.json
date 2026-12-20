@@ -1,0 +1,27 @@
+{
+    "FadeOutTime":  0.25,
+    "FadeInTime":  0.25,
+    "Parameters":  [
+                       {
+                           "Id":  "ParamBrowLY",
+                           "Value":  0.45,
+                           "Blend":  "Overwrite"
+                       },
+                       {
+                           "Id":  "ParamBrowRY",
+                           "Value":  0.45,
+                           "Blend":  "Overwrite"
+                       },
+                       {
+                           "Id":  "ParamEyeGlow",
+                           "Value":  0.5,
+                           "Blend":  "Overwrite"
+                       },
+                       {
+                           "Id":  "ParamMouthOpenY",
+                           "Value":  0.8,
+                           "Blend":  "Overwrite"
+                       }
+                   ],
+    "Type":  "Live2D Expression"
+}

@@ -1,0 +1,36 @@
+{
+    "Version":  3,
+    "Meta":  {
+                 "EffectiveForces":  {
+                                         "Gravity":  {
+                                                         "Y":  -1,
+                                                         "X":  0
+                                                     },
+                                         "Wind":  {
+                                                      "Y":  0,
+                                                      "X":  0.22
+                                                  }
+                                     },
+                 "PhysicsSettingCount":  3
+             },
+    "PhysicsSettings":  [
+                            {
+                                "Damping":  5,
+                                "OutputParam":  "ParamHairSide",
+                                "Id":  "PhysicsSideHair",
+                                "Stiffness":  26
+                            },
+                            {
+                                "Damping":  3.8,
+                                "OutputParam":  "ParamHairBack",
+                                "Id":  "PhysicsBackHair",
+                                "Stiffness":  18
+                            },
+                            {
+                                "Damping":  5.8,
+                                "OutputParam":  "ParamBustY",
+                                "Id":  "PhysicsSoftBust",
+                                "Stiffness":  42
+                            }
+                        ]
+}
