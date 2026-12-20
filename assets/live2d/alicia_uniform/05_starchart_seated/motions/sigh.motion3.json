@@ -1,0 +1,25 @@
+{
+    "Curves":  [
+                   {
+                       "Target":  "Parameter",
+                       "Amplitude":  -3,
+                       "Id":  "ParamAngleX"
+                   },
+                   {
+                       "Target":  "Parameter",
+                       "Amplitude":  -10,
+                       "Id":  "ParamAngleY"
+                   },
+                   {
+                       "Target":  "Parameter",
+                       "Amplitude":  5,
+                       "Id":  "ParamAngleZ"
+                   }
+               ],
+    "Version":  3,
+    "Meta":  {
+                 "Duration":  2.4,
+                 "Loop":  false,
+                 "Fps":  60
+             }
+}
