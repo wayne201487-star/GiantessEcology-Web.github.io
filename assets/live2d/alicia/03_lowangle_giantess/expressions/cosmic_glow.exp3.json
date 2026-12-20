@@ -1,0 +1,27 @@
+{
+    "FadeOutTime":  0.25,
+    "FadeInTime":  0.25,
+    "Parameters":  [
+                       {
+                           "Id":  "ParamBlush",
+                           "Value":  0,
+                           "Blend":  "Overwrite"
+                       },
+                       {
+                           "Id":  "ParamMouthSmile",
+                           "Value":  0.35,
+                           "Blend":  "Overwrite"
+                       },
+                       {
+                           "Id":  "ParamEyeGlow",
+                           "Value":  1,
+                           "Blend":  "Overwrite"
+                       },
+                       {
+                           "Id":  "ParamCosmicFlow",
+                           "Value":  1,
+                           "Blend":  "Overwrite"
+                       }
+                   ],
+    "Type":  "Live2D Expression"
+}
