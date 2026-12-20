@@ -1,0 +1,22 @@
+{
+    "FadeOutTime":  0.18,
+    "FadeInTime":  0.18,
+    "Parameters":  [
+                       {
+                           "Id":  "ParamBlush",
+                           "Value":  0.75,
+                           "Blend":  "Overwrite"
+                       },
+                       {
+                           "Id":  "ParamEyeLOpen",
+                           "Value":  1,
+                           "Blend":  "Overwrite"
+                       },
+                       {
+                           "Id":  "ParamEyeROpen",
+                           "Value":  1,
+                           "Blend":  "Overwrite"
+                       }
+                   ],
+    "Type":  "Live2D Expression"
+}

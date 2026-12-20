@@ -1,0 +1,266 @@
+{
+    "mode":  "layered",
+    "id":  "01_roche_bust",
+    "motions":  {
+                    "lookAround":  {
+                                       "angleX":  16,
+                                       "bodyX":  3,
+                                       "cycles":  1,
+                                       "duration":  3.2,
+                                       "bodyZ":  -1.5,
+                                       "angleY":  -5,
+                                       "angleZ":  -3
+                                   },
+                    "sigh":  {
+                                 "angleX":  -2,
+                                 "bodyX":  -1,
+                                 "bodyZ":  1.5,
+                                 "duration":  2.4,
+                                 "cyclesY":  1,
+                                 "angleY":  -9,
+                                 "angleZ":  4
+                             },
+                    "nod":  {
+                                "angleX":  2,
+                                "bodyX":  0,
+                                "bodyZ":  0,
+                                "duration":  1.35,
+                                "cyclesY":  2,
+                                "angleY":  -12,
+                                "angleZ":  2
+                            },
+                    "tilt":  {
+                                 "angleX":  7,
+                                 "bodyX":  2,
+                                 "cycles":  1,
+                                 "duration":  2,
+                                 "bodyZ":  2,
+                                 "angleY":  3,
+                                 "angleZ":  12
+                             }
+                },
+    "canvasWidth":  864,
+    "parallaxStrength":  {
+                             "y":  0.011,
+                             "x":  0.015
+                         },
+    "canvasHeight":  1152,
+    "layers":  [
+                   {
+                       "grid":  [
+                                    10,
+                                    12
+                                ],
+                       "id":  "back_hair",
+                       "bbox":  {
+                                    "y":  26,
+                                    "w":  864,
+                                    "h":  1123,
+                                    "x":  0
+                                },
+                       "parent":  "head",
+                       "deformers":  [
+                                         {
+                                             "param":  "ParamHairBack",
+                                             "waveAmp":  0.004,
+                                             "type":  "hairBend",
+                                             "power":  1.7,
+                                             "amp":  0.022,
+                                             "waveFreq":  1.6
+                                         }
+                                     ],
+                       "name":  "背後暗青長髮",
+                       "pivot":  [
+                                     432,
+                                     420
+                                 ],
+                       "zDepth":  -0.12,
+                       "file":  "layers/01_back_hair.webp"
+                   },
+                   {
+                       "grid":  [
+                                    10,
+                                    12
+                                ],
+                       "id":  "torso",
+                       "bbox":  {
+                                    "y":  435,
+                                    "w":  794,
+                                    "h":  717,
+                                    "x":  70
+                                },
+                       "parent":  "body",
+                       "deformers":  [
+                                         {
+                                             "cx":  445,
+                                             "radius":  0.35,
+                                             "type":  "breathChest",
+                                             "jiggle":  0.004,
+                                             "amp":  0.01,
+                                             "cy":  720
+                                         }
+                                     ],
+                       "name":  "頸肩軀幹與黑焰魔眼",
+                       "pivot":  [
+                                     432,
+                                     1100
+                                 ],
+                       "zDepth":  0,
+                       "file":  "layers/02_torso_body.webp"
+                   },
+                   {
+                       "grid":  [
+                                    8,
+                                    8
+                                ],
+                       "id":  "expr_slot",
+                       "bbox":  {
+                                    "y":  26,
+                                    "w":  557,
+                                    "h":  655,
+                                    "x":  218
+                                },
+                       "parent":  "head",
+                       "deformers":  [
+
+                                     ],
+                       "role":  "expression_slot",
+                       "name":  "5組同頭型表情頭部",
+                       "pivot":  [
+                                     432,
+                                     495
+                                 ],
+                       "zDepth":  0.35,
+                       "file":  "expressions/expr_01_laugh.webp"
+                   },
+                   {
+                       "grid":  [
+                                    6,
+                                    4
+                                ],
+                       "id":  "eyes_closed",
+                       "bbox":  {
+                                    "y":  280,
+                                    "w":  159,
+                                    "h":  99,
+                                    "x":  501
+                                },
+                       "parent":  "head",
+                       "deformers":  [
+
+                                     ],
+                       "role":  "eyes_closed",
+                       "name":  "左眼眨眼閉合層",
+                       "pivot":  [
+                                     432,
+                                     495
+                                 ],
+                       "zDepth":  0.35,
+                       "file":  "layers/04_eyes_closed.webp"
+                   }
+               ],
+    "pivots":  {
+                   "body":  [
+                                432,
+                                1100
+                            ],
+                   "head":  [
+                                432,
+                                495
+                            ]
+               },
+    "name":  "羅潔 Roche · 深淵魔眼半身立繪（5表情統一適配版）",
+    "expressions":  [
+                        {
+                            "label":  "01 狂笑預設",
+                            "params":  {
+                                           "ParamBlush":  0,
+                                           "ParamEyeLOpen":  1,
+                                           "ParamEyeROpen":  1
+                                       },
+                            "bbox":  {
+                                         "y":  26,
+                                         "w":  557,
+                                         "h":  655,
+                                         "x":  218
+                                     },
+                            "id":  "expr_01_laugh",
+                            "patchFile":  "expressions/expr_01_laugh.webp"
+                        },
+                        {
+                            "label":  "02 眨眼吐舌",
+                            "params":  {
+                                           "ParamBlush":  0.25,
+                                           "ParamEyeLOpen":  1,
+                                           "ParamEyeROpen":  1
+                                       },
+                            "bbox":  {
+                                         "y":  26,
+                                         "w":  557,
+                                         "h":  655,
+                                         "x":  218
+                                     },
+                            "id":  "expr_02_wink_tongue",
+                            "patchFile":  "expressions/expr_02_wink_tongue.webp"
+                        },
+                        {
+                            "label":  "03 咬牙怒吼",
+                            "params":  {
+                                           "ParamBlush":  0,
+                                           "ParamEyeLOpen":  1,
+                                           "ParamEyeROpen":  1
+                                       },
+                            "bbox":  {
+                                         "y":  26,
+                                         "w":  557,
+                                         "h":  655,
+                                         "x":  218
+                                     },
+                            "id":  "expr_03_angry",
+                            "patchFile":  "expressions/expr_03_angry.webp"
+                        },
+                        {
+                            "label":  "04 臉紅驚訝",
+                            "params":  {
+                                           "ParamBlush":  0.75,
+                                           "ParamEyeLOpen":  1,
+                                           "ParamEyeROpen":  1
+                                       },
+                            "bbox":  {
+                                         "y":  26,
+                                         "w":  557,
+                                         "h":  655,
+                                         "x":  218
+                                     },
+                            "id":  "expr_04_shocked",
+                            "patchFile":  "expressions/expr_04_shocked.webp"
+                        },
+                        {
+                            "label":  "05 臉紅邪笑",
+                            "params":  {
+                                           "ParamBlush":  0.9,
+                                           "ParamEyeLOpen":  1,
+                                           "ParamEyeROpen":  1
+                                       },
+                            "bbox":  {
+                                         "y":  26,
+                                         "w":  557,
+                                         "h":  655,
+                                         "x":  218
+                                     },
+                            "id":  "expr_05_blush",
+                            "patchFile":  "expressions/expr_05_blush.webp"
+                        }
+                    ],
+    "defaultView":  {
+                        "panX":  0,
+                        "zoom":  0.96,
+                        "panY":  12
+                    },
+    "expressionPatchBBox":  {
+                                "y":  26,
+                                "w":  557,
+                                "h":  655,
+                                "x":  218
+                            }
+}
