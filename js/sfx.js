@@ -172,12 +172,15 @@ export class ExtractionAudio {
 
   setBgmTrack(trackKey) {
     const target = this.bgmTracks[trackKey] ? trackKey : 'hangar';
-    if (this.activeBgmKey === target) {
-      this._startBgmPlayback();
-      return;
-    }
     this.activeBgmKey = target;
-    if (!this.muted && this.unlocked) {
+    for (const [key, entry] of Object.entries(this.bgmTracks)) {
+      if (key !== target) {
+        entry.currentVol = 0;
+        entry.audio.volume = 0;
+        if (!entry.audio.paused) entry.audio.pause();
+      }
+    }
+    if (!this.muted && !this.bgmSuspended && this.unlocked) {
       this._tryPlayBgm(this.bgmTracks[target]);
     }
   }
@@ -219,19 +222,17 @@ export class ExtractionAudio {
 
     for (const [key, entry] of Object.entries(this.bgmTracks)) {
       if (!entry.ready) continue;
-      const wantVol = key === this.activeBgmKey ? this.bgmTargetVolume : 0.0;
-      if (wantVol > 0.001 && entry.audio.paused) {
-        this._tryPlayBgm(entry);
-      }
-      const rate = wantVol > entry.currentVol ? 1.8 : 2.6;
-      entry.currentVol += (wantVol - entry.currentVol) * (1.0 - Math.exp(-rate * cdt));
-      if (entry.currentVol < 0.002 && wantVol === 0) {
+      if (key !== this.activeBgmKey) {
         entry.currentVol = 0;
         entry.audio.volume = 0;
         if (!entry.audio.paused) entry.audio.pause();
-      } else {
-        entry.audio.volume = Math.max(0, Math.min(1, entry.currentVol));
+        continue;
       }
+      if (entry.audio.paused) {
+        this._tryPlayBgm(entry);
+      }
+      entry.currentVol += (this.bgmTargetVolume - entry.currentVol) * (1.0 - Math.exp(-3.5 * cdt));
+      entry.audio.volume = Math.max(0, Math.min(1, entry.currentVol));
     }
   }
 
