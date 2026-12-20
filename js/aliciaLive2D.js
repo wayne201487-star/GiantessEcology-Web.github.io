@@ -80,6 +80,9 @@ class AliciaLive2DManager {
     const next = (skin === 'static_tex' || ALICIA_SKIN_CONFIGS[skin]) ? skin : 'live2d_default';
     if (this.skin === next) return;
     this.skin = next;
+    for (const s of Object.values(this.slots)) {
+      if (s.skinKey !== next) s.failed = false;
+    }
     this._syncVisibilityAll();
     if (this.isLive2DActive()) {
       if (this.slots.starchart.active) {
@@ -342,7 +345,7 @@ class AliciaLive2DManager {
       this._syncSlotDom('portrait');
       return;
     }
-    if (s.skinKey !== this.skin && !s.loading && !s.failed) {
+    if (s.skinKey !== this.skin && !s.loading) {
       this._ensureLoaded('portrait');
     }
     if (s.ready && s.player && s.skinKey === this.skin) {
