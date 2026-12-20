@@ -1,4 +1,4 @@
-# GIANTESS ECOLOGY — Alpha 0.0.3 (Web Playable)
+# GIANTESS ECOLOGY — Alpha 0.0.5 (Web Playable)
 
 Static web release packaged directly at repository root for **GitHub Pages** (`Branch: main` / `Folder: / (root)`).
 
