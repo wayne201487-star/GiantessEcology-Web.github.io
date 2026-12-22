@@ -4833,19 +4833,57 @@
       { credits: 500, alloy: 85, keratin: 120 },
     ];
 
+    function allocateActiveCap(countsObj, keys, maxCap) {
+      let rem = Math.max(0, maxCap || 0);
+      for (const k of keys) {
+        const take = Math.min(countsObj[k] || 0, rem);
+        countsObj[k] = take;
+        rem -= take;
+      }
+    }
+
     function getStorageCaps() {
-      const tierMult = activeTier === 1 ? 1.0 : (activeTier === 2 ? 1.35 : 1.75);
+      const zones = ['chest', 'toe', 'hair'];
+      let maxTier = activeTier || 1;
+      const curCaps = TIER_ACTIVE_CAPS[activeTier] || TIER_ACTIVE_CAPS[1];
+      const totals = {
+        districts: Math.min(colonyCounts.districts || 0, curCaps.district),
+        refinery: colonyCounts.refinery || 0,
+        extKeratin: colonyCounts.extKeratin || 0,
+        extSweat: colonyCounts.extSweat || 0,
+        extSebum: colonyCounts.extSebum || 0,
+        extCond: colonyCounts.extCond || 0,
+        extDark: colonyCounts.extDark || 0,
+        inhibitorLab: colonyCounts.inhibitorLab || 0,
+        armory: colonyCounts.armory || 0,
+      };
+      for (const z of zones) {
+        if (z === currentZone || !sectorLayouts[z]) continue;
+        const layout = sectorLayouts[z];
+        if ((layout.activeTier || 1) > maxTier) maxTier = layout.activeTier || 1;
+        const m = computeSavedSectorMetrics(z, layout);
+        totals.districts += m.counts.districts || 0;
+        totals.refinery += m.counts.refinery || 0;
+        totals.extKeratin += m.counts.extKeratin || 0;
+        totals.extSweat += m.counts.extSweat || 0;
+        totals.extSebum += m.counts.extSebum || 0;
+        totals.extCond += m.counts.extCond || 0;
+        totals.extDark += m.counts.extDark || 0;
+        totals.inhibitorLab += m.counts.inhibitorLab || 0;
+        totals.armory += m.counts.armory || 0;
+      }
+      const tierMult = maxTier === 1 ? 1.0 : (maxTier === 2 ? 1.35 : 1.75);
       const whMult = 1.0 + warehouseLevel * 0.45;
-      const m = tierMult * whMult;
+      const mult = tierMult * whMult;
       return {
-        alloy: Math.round((36 + colonyCounts.districts * 1.5 + colonyCounts.refinery * 12) * m),
-        keratin: Math.round((36 + colonyCounts.districts * 1.5 + colonyCounts.extKeratin * 8) * m),
-        sweat: Math.round((14 + colonyCounts.extSweat * 5 + colonyCounts.inhibitorLab * 4) * m),
-        sebum: Math.round((16 + colonyCounts.extSebum * 6) * m),
-        condensate: Math.round((8 + colonyCounts.extCond * 4) * m),
-        darkCore: Math.round((4 + colonyCounts.extDark * 2) * m),
-        inhibitor: Math.round((5 + colonyCounts.inhibitorLab * 2) * whMult),
-        rd: Math.round((24 + colonyCounts.armory * 14) * whMult),
+        alloy: Math.round((36 + totals.districts * 1.5 + totals.refinery * 12) * mult),
+        keratin: Math.round((36 + totals.districts * 1.5 + totals.extKeratin * 8) * mult),
+        sweat: Math.round((14 + totals.extSweat * 5 + totals.inhibitorLab * 4) * mult),
+        sebum: Math.round((16 + totals.extSebum * 6) * mult),
+        condensate: Math.round((8 + totals.extCond * 4) * mult),
+        darkCore: Math.round((4 + totals.extDark * 2) * mult),
+        inhibitor: Math.round((5 + totals.inhibitorLab * 2) * whMult),
+        rd: Math.round((24 + totals.armory * 14) * whMult),
       };
     }
 
@@ -5143,7 +5181,7 @@
           colonyStock[k] = (colonyStock[k] || 0) + v;
         }
       }
-      enforceStorageCaps();
+      clampToStorageCaps();
       playClick(0.92);
       showToast(L(
         `♻ 已分解【${locName}】×${qty}，全額回收 ${formatCostLabel(refundCost)}`,
@@ -5585,23 +5623,15 @@
           else { counts.commsTower++; o2Used += 2; }
         }
       }
-      const extPlaced = counts.extKeratin + counts.extSweat + counts.extSebum + counts.extCond + counts.extDark;
-      const indPlaced = counts.refinery + counts.inhibitorLab + counts.armory + counts.commsTower;
       const dRatio = capRatio(districts, caps.district);
       const o2Ratio = capRatio(o2Domes, caps.o2Dome);
       const tRatio = capRatio(turrets, caps.turret);
-      const eRatio = capRatio(extPlaced, caps.extractor);
-      const iRatio = capRatio(indPlaced, caps.industry);
       const bRatio = capRatio(towers, caps.buffTower);
-      counts.extKeratin = Math.floor(counts.extKeratin * eRatio);
-      counts.extSweat = Math.floor(counts.extSweat * eRatio);
-      counts.extSebum = Math.floor(counts.extSebum * eRatio);
-      counts.extCond = Math.floor(counts.extCond * eRatio);
-      counts.extDark = Math.floor(counts.extDark * eRatio);
-      counts.refinery = Math.floor(counts.refinery * iRatio);
-      counts.inhibitorLab = Math.floor(counts.inhibitorLab * iRatio);
-      counts.armory = Math.floor(counts.armory * iRatio);
-      counts.commsTower = Math.floor(counts.commsTower * iRatio);
+      allocateActiveCap(counts, ['extDark', 'extCond', 'extSebum', 'extSweat', 'extKeratin'], caps.extractor);
+      allocateActiveCap(counts, ['armory', 'commsTower', 'inhibitorLab', 'refinery'], caps.industry);
+      counts.districts = Math.min(districts, caps.district);
+      const activeO2Domes = Math.min(o2Domes, caps.o2Dome);
+      const activeTowers = Math.min(towers, caps.buffTower);
       const sec = Math.round(secTotal * tRatio);
       const effO2Cap = Math.round(o2Cap * o2Ratio);
       const o2Ok = effO2Cap >= o2Used && effO2Cap > 0;
@@ -5614,7 +5644,7 @@
       const alloyYield = (counts.refinery > 0 && o2Ok && sec >= 20) ? Math.round(counts.refinery * 6.0 * darkMult) : 0;
       const netKer = Math.max(0, rawKer - Math.ceil(alloyYield * 1.5));
       const dev = Math.round(
-        districts * 0.8 + o2Domes * 4 + towers * 8 +
+        counts.districts * 0.8 + activeO2Domes * 4 + activeTowers * 8 +
         counts.refinery * 12 + counts.inhibitorLab * 16 + counts.armory * 22 + counts.commsTower * 18
       );
       return {
@@ -6448,21 +6478,12 @@
       const o2Ratio = capRatio(colonyCounts.o2Domes, caps.o2Dome);
       const tRatio = capRatio(colonyCounts.turrets, caps.turret);
       const extPlaced = colonyCounts.extKeratin + colonyCounts.extSweat + colonyCounts.extSebum + colonyCounts.extCond + colonyCounts.extDark;
-      const indPlaced = colonyCounts.refinery + colonyCounts.inhibitorLab + colonyCounts.armory + colonyCounts.commsTower;
       const eRatio = capRatio(extPlaced, caps.extractor);
-      const iRatio = capRatio(indPlaced, caps.industry);
       const activeTowers = Math.min(towers.length, caps.buffTower);
       const bRatio = capRatio(towers.length, caps.buffTower);
 
-      colonyCounts.extKeratin = Math.floor(colonyCounts.extKeratin * eRatio);
-      colonyCounts.extSweat = Math.floor(colonyCounts.extSweat * eRatio);
-      colonyCounts.extSebum = Math.floor(colonyCounts.extSebum * eRatio);
-      colonyCounts.extCond = Math.floor(colonyCounts.extCond * eRatio);
-      colonyCounts.extDark = Math.floor(colonyCounts.extDark * eRatio);
-      colonyCounts.refinery = Math.floor(colonyCounts.refinery * iRatio);
-      colonyCounts.inhibitorLab = Math.floor(colonyCounts.inhibitorLab * iRatio);
-      colonyCounts.armory = Math.floor(colonyCounts.armory * iRatio);
-      colonyCounts.commsTower = Math.floor(colonyCounts.commsTower * iRatio);
+      allocateActiveCap(colonyCounts, ['extDark', 'extCond', 'extSebum', 'extSweat', 'extKeratin'], caps.extractor);
+      allocateActiveCap(colonyCounts, ['armory', 'commsTower', 'inhibitorLab', 'refinery'], caps.industry);
 
       document.getElementById('stat-count').textContent = cityMap.size;
       lastBaseCredits = Math.round(creditsPerHr * dRatio * (0.7 + 0.3 * bRatio));
